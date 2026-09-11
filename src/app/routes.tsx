@@ -39,6 +39,7 @@ import { StudentProfileEditPage } from './pages/student/StudentProfileEditPage';
 import { StudentGroupsPage } from './pages/student/StudentGroupsPage';
 import { StudentGroupDetailPage } from './pages/student/StudentGroupDetailPage';
 import { StudentSessionResultPage } from './pages/student/StudentSessionResultPage';
+import { StudentChatPage } from './pages/student/StudentChatPage';
 
 function ThemedLayout() {
   return (
@@ -68,6 +69,14 @@ function ThemedStudentLayout() {
   return (
       <ThemeProvider>
         <StudentLayout />
+      </ThemeProvider>
+  );
+}
+
+function ThemedStudentChatPage() {
+  return (
+      <ThemeProvider>
+        <StudentChatPage />
       </ThemeProvider>
   );
 }
@@ -119,6 +128,10 @@ export const router = createBrowserRouter([
   {
     Component: () => <RequireRoleRoute allowedRole="schoolboy" />,
     children: [
+      {
+        path: '/student/chat',
+        Component: ThemedStudentChatPage,
+      },
       {
         path: '/student',
         Component: ThemedStudentLayout,

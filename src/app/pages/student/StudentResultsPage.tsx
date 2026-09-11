@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   ArrowLeft, Search, X, CheckCircle2, XCircle,
   Clock, Hash, TrendingUp, TrendingDown,
@@ -1276,6 +1276,7 @@ const FILTERS: { key: FilterKey; label: string; icon: React.ElementType }[] = [
 export function StudentResultsPage() {
   const { theme: t } = useTheme();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const [search, setSearch] = useState('');
@@ -1333,6 +1334,16 @@ export function StudentResultsPage() {
       cancelled = true;
     };
   }, [searchQuery]);
+
+  useEffect(() => {
+    const sessionId = Number(searchParams.get('session_id'));
+    if (!sessionId || loading || ratingResult) return;
+
+    const matchingResult = results.find((result) => result.id === sessionId);
+    if (matchingResult) {
+      setRatingResult(matchingResult);
+    }
+  }, [loading, ratingResult, results, searchParams]);
 
   useEffect(() => {
     const node = loadMoreRef.current;
@@ -1553,7 +1564,17 @@ export function StudentResultsPage() {
       {viewResult && <ResultDetailModal result={viewResult} onClose={() => setViewResult(null)} />}
 
       {/* Reyting modal */}
-      {ratingResult && <RatingModal result={ratingResult} onClose={() => setRatingResult(null)} />}
+      {ratingResult && (
+        <RatingModal
+          result={ratingResult}
+          onClose={() => {
+            setRatingResult(null);
+            if (searchParams.has('session_id')) {
+              setSearchParams({}, { replace: true });
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

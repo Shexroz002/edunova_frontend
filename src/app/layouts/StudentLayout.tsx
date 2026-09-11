@@ -10,12 +10,14 @@ import {
     Moon,
     Zap,
     GraduationCap,
+    MessageCircle,
 } from 'lucide-react';
 import {useTheme} from '../components/ThemeContext';
 
 const studentNavItems = [
     {name: 'Bosh sahifa', icon: LayoutDashboard, path: '/student'},
     {name: 'Guruhlar', icon: GraduationCap, path: '/student/group'},
+    {name: 'Chat', icon: MessageCircle, path: '/student/chat'},
     {name: "Do'stlar", icon: Users, path: '/student/friends'},
     {name: 'Statistika', icon: BarChart3, path: '/student/statistics'},
     {name: 'Profil', icon: User, path: '/student/profile'},

@@ -25,6 +25,7 @@ import {
   XCircle,
   Radio,
   X,
+  UserPlus,
 } from 'lucide-react';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
@@ -118,6 +119,24 @@ interface ActiveInviteNotification {
   sessionCode: string;
   senderName: string;
   senderAvatar: string;
+}
+
+type AnimatedNotificationType = 'friend_request' | 'competition_result';
+
+interface ActiveNotificationAnimation {
+  id: number;
+  type: AnimatedNotificationType;
+}
+
+interface RealtimeNotificationEvent {
+  type?: string;
+  notification_type?: string;
+  action_type?: string;
+  data?: {
+    type?: string;
+    notification_type?: string;
+    action_type?: string;
+  };
 }
 
 type StudentQuizGenerateType = 'AI_GENERATE' | 'PDF' | 'MANUAL' | 'UNDEFINED';
@@ -249,6 +268,25 @@ function formatAttemptDate(value: string | null) {
 
 function normalizeText(value: string | null | undefined, fallback = '') {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback;
+}
+
+function getAnimatedNotificationType(payload: RealtimeNotificationEvent): AnimatedNotificationType | null {
+  const candidates = [
+    payload.notification_type,
+    payload.type,
+    payload.action_type,
+    payload.data?.notification_type,
+    payload.data?.type,
+    payload.data?.action_type,
+  ];
+
+  for (const value of candidates) {
+    if (value === 'friend_request' || value === 'competition_result') {
+      return value;
+    }
+  }
+
+  return null;
 }
 
 function mapStudentBannerProfile(data: UserMeResponse): StudentBannerProfile {
@@ -782,6 +820,98 @@ function InviteNotificationModal({
   );
 }
 
+function NotificationTypeAnimation({ notification }: { notification: ActiveNotificationAnimation | null }) {
+  const { theme: t } = useTheme();
+
+  if (!notification) return null;
+
+  const config = notification.type === 'friend_request'
+    ? {
+        Icon: UserPlus,
+        label: 'friend_request',
+        color: '#22C55E',
+        bg: t.isDark ? 'rgba(34,197,94,0.16)' : 'rgba(34,197,94,0.1)',
+        glow: 'rgba(34,197,94,0.32)',
+      }
+    : {
+        Icon: Trophy,
+        label: 'competition_result',
+        color: '#F59E0B',
+        bg: t.isDark ? 'rgba(245,158,11,0.17)' : 'rgba(245,158,11,0.1)',
+        glow: 'rgba(245,158,11,0.34)',
+      };
+  const Icon = config.Icon;
+
+  return (
+    <div
+      key={notification.id}
+      className="fixed top-[72px] right-3 sm:right-5 lg:top-[74px] lg:right-7 z-[80] pointer-events-none"
+      style={{ paddingTop: 'env(safe-area-inset-top)' }}
+    >
+      <div
+        className="edunova-notification-pop flex items-center gap-2.5 rounded-2xl px-3 py-2.5"
+        style={{
+          background: t.bgCard,
+          border: `1px solid ${t.isDark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.1)'}`,
+          boxShadow: t.isDark ? `0 18px 44px rgba(2,6,23,0.5), 0 0 30px ${config.glow}` : `0 16px 36px rgba(15,23,42,0.16), 0 0 26px ${config.glow}`,
+        }}
+      >
+        <div
+          className="relative w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+          style={{ background: config.bg }}
+        >
+          <span
+            className="edunova-notification-ring absolute inset-0 rounded-2xl"
+            style={{ border: `1px solid ${config.color}` }}
+          />
+          <Icon className="edunova-notification-icon relative w-5 h-5" style={{ color: config.color }} strokeWidth={2.4} />
+        </div>
+        <span className="text-sm font-bold whitespace-nowrap" style={{ color: t.textPrimary }}>
+          {config.label}
+        </span>
+      </div>
+
+      <style>{`
+        @keyframes edunovaNotificationPop {
+          0% { opacity: 0; transform: translate3d(14px, -10px, 0) scale(0.86); }
+          14% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.04); }
+          28% { transform: translate3d(0, 0, 0) scale(1); }
+          78% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+          100% { opacity: 0; transform: translate3d(10px, -8px, 0) scale(0.92); }
+        }
+
+        @keyframes edunovaNotificationRing {
+          0% { opacity: 0.75; transform: scale(0.74); }
+          70% { opacity: 0; transform: scale(1.38); }
+          100% { opacity: 0; transform: scale(1.38); }
+        }
+
+        @keyframes edunovaNotificationIcon {
+          0%, 100% { transform: rotate(0deg) scale(1); }
+          18% { transform: rotate(-10deg) scale(1.12); }
+          36% { transform: rotate(10deg) scale(1.08); }
+          54% { transform: rotate(-6deg) scale(1.1); }
+          72% { transform: rotate(0deg) scale(1); }
+        }
+
+        .edunova-notification-pop {
+          animation: edunovaNotificationPop 2s ease-in-out both;
+          transform-origin: top right;
+        }
+
+        .edunova-notification-ring {
+          animation: edunovaNotificationRing 1s ease-out infinite;
+        }
+
+        .edunova-notification-icon {
+          animation: edunovaNotificationIcon 1.15s ease-in-out infinite;
+          transform-origin: center;
+        }
+      `}</style>
+    </div>
+  );
+}
+
 function mapSubjectAnalyticsToCard(item: StudentSubjectAnalyticsApi): StudentSubjectCard {
   const appearance = getSubjectAppearance(item.subject_name);
   return {
@@ -837,10 +967,12 @@ export function StudentHomePage() {
   const [startTestError, setStartTestError] = useState('');
   const [quizReloadKey, setQuizReloadKey] = useState(0);
   const [inviteNotification, setInviteNotification] = useState<ActiveInviteNotification | null>(null);
+  const [notificationAnimation, setNotificationAnimation] = useState<ActiveNotificationAnimation | null>(null);
   const [acceptingInvite, setAcceptingInvite] = useState(false);
   const [inviteError, setInviteError] = useState('');
   const [quizCreatedModalData, setQuizCreatedModalData] = useState<QuizCreationResult | null>(null);
   const notificationSocketRef = useRef<WebSocket | null>(null);
+  const notificationAnimationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const storedSession = getStoredAuthSession();
   const currentUserId = storedSession?.user?.id ?? null;
   const fallbackName = `${normalizeText(storedSession?.user?.first_name)} ${normalizeText(storedSession?.user?.last_name)}`.trim()
@@ -862,6 +994,18 @@ export function StudentHomePage() {
     border: `1px solid ${t.border}`,
     boxShadow: t.shadowCard,
   };
+
+  function showNotificationAnimation(type: AnimatedNotificationType) {
+    if (notificationAnimationTimeoutRef.current) {
+      clearTimeout(notificationAnimationTimeoutRef.current);
+    }
+
+    setNotificationAnimation({ id: Date.now(), type });
+    notificationAnimationTimeoutRef.current = setTimeout(() => {
+      setNotificationAnimation(null);
+      notificationAnimationTimeoutRef.current = null;
+    }, 2000);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -942,7 +1086,7 @@ export function StudentHomePage() {
 
       socket.onmessage = (event) => {
         try {
-          const payload = JSON.parse(event.data) as InviteNotificationEvent | QuizCreationResult;
+          const payload = JSON.parse(event.data) as (InviteNotificationEvent | QuizCreationResult) & RealtimeNotificationEvent;
 
           if (payload?.type === 'completed' && payload.status === 'completed') {
             setCreateModalOpen(false);
@@ -957,6 +1101,11 @@ export function StudentHomePage() {
               error: null,
             });
             return;
+          }
+
+          const animatedType = getAnimatedNotificationType(payload);
+          if (animatedType) {
+            showNotificationAnimation(animatedType);
           }
 
           if (payload?.type !== 'test_invite_notification' || !payload.data) return;
@@ -988,6 +1137,10 @@ export function StudentHomePage() {
       notificationSocketRef.current = null;
       if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
         socket.close();
+      }
+      if (notificationAnimationTimeoutRef.current) {
+        clearTimeout(notificationAnimationTimeoutRef.current);
+        notificationAnimationTimeoutRef.current = null;
       }
     };
   }, [currentUserId]);
@@ -1040,6 +1193,7 @@ export function StudentHomePage() {
           setInviteError('');
         }}
       />
+      <NotificationTypeAnimation notification={notificationAnimation} />
 
       {/* ── GREETING BANNER ── */}
       <div className="mb-5 sm:mb-6">

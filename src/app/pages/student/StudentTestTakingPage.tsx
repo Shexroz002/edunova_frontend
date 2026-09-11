@@ -43,6 +43,7 @@ interface TestSession {
   questions_count: number;
   started_at: string;
   finished_at: string;
+  deadline_at?: string | null;
   questions: Question[];
 }
 
@@ -58,6 +59,7 @@ interface MultiplayerSessionInfo {
   questions_count: number;
   started_at: string;
   finished_at: string;
+  deadline_at?: string | null;
   session_type: string;
   current_participant_id: number | null;
 }
@@ -233,8 +235,8 @@ async function finishTestSession(sessionId: number, payload: FinishSessionAnswer
   return response.json() as Promise<FinishSessionResponse>;
 }
 
-function getInitialTimeRemaining(finishedAt: string) {
-  const end = new Date(finishedAt).getTime();
+function getInitialTimeRemaining(deadlineAt: string | null | undefined) {
+  const end = new Date(deadlineAt ?? '').getTime();
   if (Number.isNaN(end)) return 0;
   return Math.max(0, Math.floor((end - Date.now()) / 1000));
 }
@@ -258,6 +260,7 @@ const MOCK_TEST_SESSION: TestSession = {
   questions_count: 30,
   started_at: '2026-04-01T06:17:58.684239',
   finished_at: '2026-04-01T06:47:58.684239',
+  deadline_at: '2026-04-01T06:47:58.684239',
   questions: [
     {
       id: 2481,
@@ -1006,7 +1009,7 @@ export function StudentTestTakingPage() {
         setTestSession(nextSession);
         setCurrentQuestionIndex(restoredQuestionIndex);
         setAnswers(restoredAnswers);
-        setTimeRemaining(getInitialTimeRemaining(info?.finished_at || data.finished_at));
+        setTimeRemaining(getInitialTimeRemaining(info?.deadline_at || data.deadline_at || info?.finished_at || data.finished_at));
       })
       .catch((err: unknown) => {
         if (cancelled) return;

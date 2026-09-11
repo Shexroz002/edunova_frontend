@@ -1,5 +1,7 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useTheme } from '../../components/ThemeContext';
+import { getValidAccessToken, refreshStoredAuthToken } from '../../lib/auth';
 import {
   Bell,
   CheckCheck,
@@ -15,12 +17,16 @@ import {
   Award,
   Trash2,
   Filter,
+  Eye,
 } from 'lucide-react';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
 // ─────────────────────────────────────────────────────────────────────────────
-type NotificationType = 'quiz_invite' | 'friend_request' | 'result' | 'achievement' | 'reminder' | 'system';
+type NotificationType = 'quiz_invite' | 'friend_request' | 'result' | 'competition_result' | 'achievement' | 'reminder' | 'system';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
+const NOTIFICATION_PAGE_SIZE = 50;
 
 interface Notification {
   notification_id: string;
@@ -37,6 +43,7 @@ interface Notification {
   metadata?: {
     // Quiz Invite
     session_id?: string;
+    session_code?: string;
     participants_count?: number;
     expires_at?: Date;
     quiz_name?: string;
@@ -49,6 +56,12 @@ interface Notification {
     rank?: number;
     weakest_topic?: string;
     total_participants?: number;
+    quiz_title?: string;
+    score?: number;
+    total_questions?: number;
+    score_percent?: number;
+    wrong_answers?: number;
+    spend_time_seconds?: number;
     
     // Achievement
     xp_gained?: number;
@@ -60,156 +73,217 @@ interface Notification {
   };
 }
 
-type FilterType = 'all' | 'tests' | 'friends' | 'system';
+interface NotificationSenderApi {
+  id: number | null;
+  first_name: string | null;
+  last_name: string | null;
+  profile_image: string | null;
+}
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Mock Data
-// ─────────────────────────────────────────────────────────────────────────────
-const MOCK_NOTIFICATIONS: Notification[] = [
-  // Today - Unread
-  {
-    notification_id: '1',
-    user_id: 'current_user',
-    type: 'quiz_invite',
-    title: 'Yangi test taklifi',
-    description: 'Jasur Karimov sizni "Matematika: Trigonometriya" testiga taklif qildi',
-    sender_id: '2',
-    sender_name: 'Jasur Karimov',
-    sender_avatar: 'https://i.pravatar.cc/150?img=13',
-    related_id: 'quiz_123',
-    is_read: false,
-    created_at: new Date(Date.now() - 5 * 60 * 1000), // 5 min ago
-    metadata: {
-      session_id: 'session_456',
-      participants_count: 4,
-      expires_at: new Date(Date.now() + 25 * 60 * 1000), // 25 min from now
-      quiz_name: 'Matematika: Trigonometriya',
-    },
-  },
-  {
-    notification_id: '2',
-    user_id: 'current_user',
-    type: 'friend_request',
-    title: 'Yangi do\'st so\'rovi',
-    description: 'Madina Tursunova sizga do\'st so\'rovi yubordi',
-    sender_id: '3',
-    sender_name: 'Madina Tursunova',
-    sender_avatar: 'https://i.pravatar.cc/150?img=5',
-    is_read: false,
-    created_at: new Date(Date.now() - 15 * 60 * 1000), // 15 min ago
-    metadata: {
-      mutual_friends: 8,
-    },
-  },
-  {
-    notification_id: '3',
-    user_id: 'current_user',
-    type: 'result',
-    title: 'Test natijasi',
-    description: 'Siz "Fizika: Mexanika" testini muvaffaqiyatli tugatdingiz!',
-    related_id: 'result_789',
-    is_read: false,
-    created_at: new Date(Date.now() - 30 * 60 * 1000), // 30 min ago
-    metadata: {
-      percentage: 87,
-      rank: 3,
-      weakest_topic: 'Kuch va harakat',
-      total_participants: 12,
-    },
-  },
-  
-  // Today - Read
-  {
-    notification_id: '4',
-    user_id: 'current_user',
-    type: 'achievement',
-    title: 'Yangi yutuq!',
-    description: 'Siz "Test ustasi" ko\'krak nishonini qo\'lga kiritdingiz',
-    is_read: true,
-    created_at: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
-    metadata: {
-      xp_gained: 500,
-      badge_icon: '🏆',
-      progress_to_next: 65,
-    },
-  },
-  {
-    notification_id: '5',
-    user_id: 'current_user',
-    type: 'reminder',
-    title: 'Test eslatmasi',
-    description: '"Kimyo: Organik birikmalar" testi tez orada boshlanadi',
-    related_id: 'quiz_890',
-    is_read: true,
-    created_at: new Date(Date.now() - 3 * 60 * 60 * 1000), // 3 hours ago
-    metadata: {
-      countdown_minutes: 15,
-      quiz_name: 'Kimyo: Organik birikmalar',
-    },
-  },
-  
-  // Yesterday
-  {
-    notification_id: '6',
-    user_id: 'current_user',
-    type: 'friend_request',
-    title: 'Yangi do\'st so\'rovi',
-    description: 'Sardor Alimov sizga do\'st so\'rovi yubordi',
-    sender_id: '4',
-    sender_name: 'Sardor Alimov',
-    sender_avatar: 'https://i.pravatar.cc/150?img=12',
-    is_read: true,
-    created_at: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), // 1 day ago
-    metadata: {
-      mutual_friends: 3,
-    },
-  },
-  {
-    notification_id: '7',
-    user_id: 'current_user',
-    type: 'result',
-    title: 'Test natijasi',
-    description: '"Ingliz tili: Grammar" testi natijalari tayyor',
-    related_id: 'result_234',
-    is_read: true,
-    created_at: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000 - 2 * 60 * 60 * 1000),
-    metadata: {
-      percentage: 92,
-      rank: 1,
-      weakest_topic: 'Past Simple Tense',
-      total_participants: 8,
-    },
-  },
-  
-  // Earlier
-  {
-    notification_id: '8',
-    user_id: 'current_user',
-    type: 'system',
-    title: 'Tizim yangilandi',
-    description: 'Yangi xususiyatlar va yaxshilanishlar qo\'shildi',
-    is_read: true,
-    created_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-  },
-  {
-    notification_id: '9',
-    user_id: 'current_user',
-    type: 'achievement',
-    title: 'Yangi daraja!',
-    description: 'Tabriklaymiz! Siz 5-darajaga ko\'tarildingiz',
-    is_read: true,
-    created_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-    metadata: {
-      xp_gained: 1000,
-      badge_icon: '⭐',
-      progress_to_next: 0,
-    },
-  },
-];
+interface NotificationApiItem {
+  id: number;
+  type: string;
+  action_type: string;
+  title: string | null;
+  message: string | null;
+  payload: Record<string, unknown> | null;
+  is_read: boolean;
+  read_at: string | null;
+  created_at: string;
+  sender: NotificationSenderApi | null;
+}
+
+interface NotificationsApiResponse {
+  items: NotificationApiItem[];
+  total: number;
+  page: number;
+  size: number;
+  pages: number;
+}
+
+type FilterType = 'all' | 'tests' | 'friends' | 'system';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper Functions
 // ─────────────────────────────────────────────────────────────────────────────
+function normalizeText(value: string | null | undefined, fallback = '') {
+  return typeof value === 'string' && value.trim() ? value.trim() : fallback;
+}
+
+function getStringPayload(payload: Record<string, unknown> | null | undefined, key: string) {
+  const value = payload?.[key];
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function getNumberPayload(payload: Record<string, unknown> | null | undefined, key: string) {
+  const value = payload?.[key];
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
+function mapApiType(type: string | null | undefined, actionType: string | null | undefined): NotificationType {
+  const rawType = normalizeText(type);
+
+  switch (rawType) {
+    case 'competition_result':
+      return 'competition_result';
+    case 'test_invite_notification':
+    case 'quiz_invite':
+      return 'quiz_invite';
+    case 'friend_request':
+      return 'friend_request';
+    case 'result':
+    case 'quiz_result':
+      return 'result';
+    case 'achievement':
+      return 'achievement';
+    case 'reminder':
+      return 'reminder';
+    default:
+      return 'system';
+  }
+}
+
+function mapApiNotification(item: NotificationApiItem): Notification {
+  const firstName = normalizeText(item.sender?.first_name);
+  const lastName = normalizeText(item.sender?.last_name);
+  const senderName = `${firstName} ${lastName}`.trim() || undefined;
+  const type = mapApiType(item.type, item.action_type);
+  const sessionCode = getStringPayload(item.payload, 'session_code')?.toUpperCase();
+  const sessionId = getNumberPayload(item.payload, 'session_id');
+
+  return {
+    notification_id: String(item.id),
+    user_id: 'current_user',
+    type,
+    title: normalizeText(item.title, 'Bildirishnoma'),
+    description: normalizeText(item.message, "Yangi bildirishnoma keldi."),
+    sender_id: item.sender?.id ? String(item.sender.id) : undefined,
+    sender_name: senderName,
+    sender_avatar: normalizeText(item.sender?.profile_image, undefined),
+    related_id: sessionCode ?? getStringPayload(item.payload, 'related_id'),
+    is_read: item.is_read,
+    created_at: new Date(item.created_at),
+    metadata: {
+      session_code: sessionCode,
+      session_id: sessionId !== undefined ? String(sessionId) : sessionCode,
+      mutual_friends: getNumberPayload(item.payload, 'mutual_friends'),
+      percentage: getNumberPayload(item.payload, 'percentage'),
+      rank: getNumberPayload(item.payload, 'rank'),
+      weakest_topic: getStringPayload(item.payload, 'weakest_topic'),
+      total_participants: getNumberPayload(item.payload, 'total_participants'),
+      xp_gained: getNumberPayload(item.payload, 'xp_gained'),
+      badge_icon: getStringPayload(item.payload, 'badge_icon'),
+      progress_to_next: getNumberPayload(item.payload, 'progress_to_next'),
+      countdown_minutes: getNumberPayload(item.payload, 'countdown_minutes'),
+      quiz_title: getStringPayload(item.payload, 'quiz_title'),
+      score: getNumberPayload(item.payload, 'score'),
+      total_questions: getNumberPayload(item.payload, 'total_questions'),
+      score_percent: getNumberPayload(item.payload, 'score_percent'),
+      wrong_answers: getNumberPayload(item.payload, 'wrong_answers'),
+      spend_time_seconds: getNumberPayload(item.payload, 'spend_time_seconds'),
+    },
+  };
+}
+
+async function fetchWithAuthRetry(url: string, init: RequestInit = {}) {
+  let token = await getValidAccessToken();
+  if (!token) {
+    throw new Error('Sessiya topilmadi. Qayta kiring');
+  }
+
+  const makeRequest = (accessToken: string) => fetch(url, {
+    ...init,
+    headers: {
+      accept: 'application/json',
+      ...(init.headers ?? {}),
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  let response = await makeRequest(token);
+
+  if (response.status === 401) {
+    const refreshed = await refreshStoredAuthToken();
+    token = refreshed?.access_token ?? null;
+
+    if (!token) {
+      throw new Error('Sessiya tugagan. Qayta kiring');
+    }
+
+    response = await makeRequest(token);
+  }
+
+  return response;
+}
+
+async function fetchNotifications() {
+  const params = new URLSearchParams({
+    page: '1',
+    size: String(NOTIFICATION_PAGE_SIZE),
+  });
+
+  const response = await fetchWithAuthRetry(`${API_BASE_URL}/api/v1/notifications/?${params.toString()}`, {
+    method: 'GET',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Bildirishnomalarni olishda xatolik: ${response.status}`);
+  }
+
+  return response.json() as Promise<NotificationsApiResponse>;
+}
+
+async function markNotificationAsRead(notificationId: string) {
+  const response = await fetchWithAuthRetry(
+    `${API_BASE_URL}/api/v1/notifications/${encodeURIComponent(notificationId)}/read/`,
+    { method: 'PATCH' },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Bildirishnomani o'qilgan deb belgilashda xatolik: ${response.status}`);
+  }
+
+  return response.json() as Promise<{ id: number; is_read: boolean; read_at: string | null }>;
+}
+
+async function markAllNotificationsAsRead() {
+  const response = await fetchWithAuthRetry(`${API_BASE_URL}/api/v1/notifications/read-all/`, {
+    method: 'PATCH',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Barcha bildirishnomalarni o'qilgan deb belgilashda xatolik: ${response.status}`);
+  }
+}
+
+async function joinMultiplayerSessionFromNotification(sessionCode: string) {
+  const response = await fetchWithAuthRetry(`${API_BASE_URL}/api/v1/student/sessions/multiplayer/join/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      session_code: sessionCode,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Taklif qabul qilinmadi: ${response.status}`);
+  }
+
+  return response.json() as Promise<{ id: number }>;
+}
+
+async function createContact(userId: string) {
+  const response = await fetchWithAuthRetry(`${API_BASE_URL}/api/v1/users/contact/create/${userId}`, {
+    method: 'GET',
+  });
+
+  if (response.status !== 201) {
+    throw new Error(`Do'st qo'shishda xatolik: ${response.status}`);
+  }
+}
+
 function formatTimestamp(date: Date): string {
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
@@ -243,8 +317,39 @@ function getDateGroup(date: Date): 'today' | 'yesterday' | 'earlier' {
 // ─────────────────────────────────────────────────────────────────────────────
 export function StudentNotificationsPage() {
   const { theme: t } = useTheme();
-  const [notifications, setNotifications] = useState<Notification[]>(MOCK_NOTIFICATIONS);
+  const navigate = useNavigate();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [selectedFilter, setSelectedFilter] = useState<FilterType>('all');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    setLoading(true);
+    setError('');
+
+    fetchNotifications()
+      .then((data) => {
+        if (cancelled) return;
+        setNotifications(data.items.map(mapApiNotification));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Bildirishnomalarni olishda xatolik yuz berdi");
+        setNotifications([]);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Calculate unread count
   const unreadCount = notifications.filter(n => !n.is_read).length;
@@ -255,7 +360,7 @@ export function StudentNotificationsPage() {
     
     const typeMap: Record<FilterType, NotificationType[]> = {
       all: [],
-      tests: ['quiz_invite', 'result', 'reminder'],
+      tests: ['quiz_invite', 'result', 'competition_result', 'reminder'],
       friends: ['friend_request'],
       system: ['system', 'achievement'],
     };
@@ -280,15 +385,40 @@ export function StudentNotificationsPage() {
   }, [filteredNotifications]);
 
   // Mark all as read
-  function markAllAsRead() {
-    setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+  async function markAllAsRead() {
+    try {
+      setActionLoadingId('__mark_all__');
+      setError('');
+      await markAllNotificationsAsRead();
+      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Barcha bildirishnomalarni o'qishda xatolik yuz berdi");
+    } finally {
+      setActionLoadingId(null);
+    }
   }
 
   // Mark single as read
-  function markAsRead(id: string) {
-    setNotifications(prev =>
-      prev.map(n => (n.notification_id === id ? { ...n, is_read: true } : n))
-    );
+  async function markAsRead(id: string) {
+    const notification = notifications.find((item) => item.notification_id === id);
+    if (!notification || notification.is_read) return;
+
+    try {
+      setActionLoadingId(id);
+      setError('');
+      const data = await markNotificationAsRead(id);
+      setNotifications(prev =>
+        prev.map(n => (
+          n.notification_id === id
+            ? { ...n, is_read: data.is_read }
+            : n
+        ))
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Bildirishnomani o'qishda xatolik yuz berdi");
+    } finally {
+      setActionLoadingId(null);
+    }
   }
 
   // Delete notification
@@ -297,10 +427,23 @@ export function StudentNotificationsPage() {
   }
 
   // Accept quiz invite
-  function acceptQuizInvite(notifId: string, sessionId?: string) {
-    markAsRead(notifId);
-    console.log('Accepting quiz invite:', sessionId);
-    // Navigate to waiting room or test
+  async function acceptQuizInvite(notifId: string, sessionId?: string) {
+    if (!sessionId) {
+      setError('Taklif sessiya kodi topilmadi');
+      return;
+    }
+
+    try {
+      setActionLoadingId(notifId);
+      setError('');
+      const data = await joinMultiplayerSessionFromNotification(sessionId);
+      await markAsRead(notifId);
+      navigate(`/student/waiting-room?session_id=${data.id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Taklifni qabul qilishda xatolik yuz berdi');
+    } finally {
+      setActionLoadingId(null);
+    }
   }
 
   // Decline quiz invite
@@ -309,15 +452,39 @@ export function StudentNotificationsPage() {
   }
 
   // Accept friend request
-  function acceptFriendRequest(notifId: string, senderId?: string) {
-    markAsRead(notifId);
-    console.log('Accepting friend request from:', senderId);
-    deleteNotification(notifId);
+  async function acceptFriendRequest(notifId: string, senderId?: string) {
+    if (!senderId) {
+      setError("Do'st so'rovi yuboruvchisi topilmadi");
+      return;
+    }
+
+    try {
+      setActionLoadingId(notifId);
+      setError('');
+      await createContact(senderId);
+      await markAsRead(notifId);
+      deleteNotification(notifId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Do'st so'rovini qabul qilishda xatolik yuz berdi");
+    } finally {
+      setActionLoadingId(null);
+    }
   }
 
   // Decline friend request
   function declineFriendRequest(notifId: string) {
     deleteNotification(notifId);
+  }
+
+  function openCompetitionResult(notification: Notification) {
+    const sessionId = notification.metadata?.session_id;
+    if (!sessionId) {
+      setError('Natija sessiyasi topilmadi');
+      return;
+    }
+
+    void markAsRead(notification.notification_id);
+    navigate(`/student/results?session_id=${encodeURIComponent(sessionId)}`);
   }
 
   return (
@@ -340,7 +507,10 @@ export function StudentNotificationsPage() {
           
           {unreadCount > 0 && (
             <button
-              onClick={markAllAsRead}
+              disabled={actionLoadingId === '__mark_all__'}
+              onClick={() => {
+                void markAllAsRead();
+              }}
               className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-all"
               style={{
                 background: t.isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.08)',
@@ -417,12 +587,58 @@ export function StudentNotificationsPage() {
         </div>
       </div>
 
+      {error && (
+        <div
+          className="mb-5 rounded-xl px-4 py-3 text-sm font-medium"
+          style={{
+            background: t.isDark ? 'rgba(239,68,68,0.12)' : 'rgba(239,68,68,0.08)',
+            color: '#EF4444',
+            border: '1px solid rgba(239,68,68,0.25)',
+          }}
+        >
+          {error}
+        </div>
+      )}
+
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* 3. NOTIFICATIONS LIST */}
       {/* ═══════════════════════════════════════════════════════════════ */}
       <div className="space-y-6">
+        {loading && (
+          <div className="space-y-2">
+            {[1, 2, 3].map((item) => (
+              <div
+                key={item}
+                className="rounded-xl p-4"
+                style={{
+                  background: t.bgCard,
+                  border: `1px solid ${t.border}`,
+                  boxShadow: t.shadowCard,
+                }}
+              >
+                <div className="flex gap-4">
+                  <div
+                    className="w-12 h-12 rounded-xl animate-pulse"
+                    style={{ background: t.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)' }}
+                  />
+                  <div className="flex-1 space-y-2">
+                    <div
+                      className="h-4 rounded-md animate-pulse"
+                      style={{ width: '45%', background: t.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)' }}
+                    />
+                    <div
+                      className="h-3 rounded-md animate-pulse"
+                      style={{ width: '75%', background: t.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)' }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
         {/* Today */}
-        {groupedNotifications.today.length > 0 && (
+        {!loading && groupedNotifications.today.length > 0 && (
           <div>
             <h3 className="text-xs font-bold mb-3 px-1" style={{ color: t.textMuted }}>
               BUGUN
@@ -438,6 +654,8 @@ export function StudentNotificationsPage() {
                   onDeclineQuiz={declineQuizInvite}
                   onAcceptFriend={acceptFriendRequest}
                   onDeclineFriend={declineFriendRequest}
+                  onOpenCompetitionResult={openCompetitionResult}
+                  actionLoadingId={actionLoadingId}
                   theme={t}
                 />
               ))}
@@ -446,7 +664,7 @@ export function StudentNotificationsPage() {
         )}
 
         {/* Yesterday */}
-        {groupedNotifications.yesterday.length > 0 && (
+        {!loading && groupedNotifications.yesterday.length > 0 && (
           <div>
             <h3 className="text-xs font-bold mb-3 px-1" style={{ color: t.textMuted }}>
               KECHA
@@ -462,6 +680,8 @@ export function StudentNotificationsPage() {
                   onDeclineQuiz={declineQuizInvite}
                   onAcceptFriend={acceptFriendRequest}
                   onDeclineFriend={declineFriendRequest}
+                  onOpenCompetitionResult={openCompetitionResult}
+                  actionLoadingId={actionLoadingId}
                   theme={t}
                 />
               ))}
@@ -470,7 +690,7 @@ export function StudentNotificationsPage() {
         )}
 
         {/* Earlier */}
-        {groupedNotifications.earlier.length > 0 && (
+        {!loading && groupedNotifications.earlier.length > 0 && (
           <div>
             <h3 className="text-xs font-bold mb-3 px-1" style={{ color: t.textMuted }}>
               OLDINGI
@@ -486,6 +706,8 @@ export function StudentNotificationsPage() {
                   onDeclineQuiz={declineQuizInvite}
                   onAcceptFriend={acceptFriendRequest}
                   onDeclineFriend={declineFriendRequest}
+                  onOpenCompetitionResult={openCompetitionResult}
+                  actionLoadingId={actionLoadingId}
                   theme={t}
                 />
               ))}
@@ -494,7 +716,7 @@ export function StudentNotificationsPage() {
         )}
 
         {/* Empty State */}
-        {filteredNotifications.length === 0 && (
+        {!loading && filteredNotifications.length === 0 && (
           <div className="text-center py-16">
             <div
               className="w-20 h-20 rounded-2xl mx-auto mb-4 flex items-center justify-center"
@@ -532,6 +754,8 @@ interface NotificationItemProps {
   onDeclineQuiz: (id: string) => void;
   onAcceptFriend: (id: string, senderId?: string) => void;
   onDeclineFriend: (id: string) => void;
+  onOpenCompetitionResult: (notification: Notification) => void;
+  actionLoadingId: string | null;
   theme: any;
 }
 
@@ -543,8 +767,12 @@ function NotificationItem({
   onDeclineQuiz,
   onAcceptFriend,
   onDeclineFriend,
+  onOpenCompetitionResult,
+  actionLoadingId,
   theme: t,
 }: NotificationItemProps) {
+  const isActionLoading = actionLoadingId === notification.notification_id;
+
   const getIcon = () => {
     switch (notification.type) {
       case 'quiz_invite':
@@ -553,6 +781,8 @@ function NotificationItem({
         return <UserPlus className="w-5 h-5" style={{ color: '#22C55E' }} strokeWidth={2} />;
       case 'result':
         return <TrendingUp className="w-5 h-5" style={{ color: '#FBBF24' }} strokeWidth={2} />;
+      case 'competition_result':
+        return <Trophy className="w-5 h-5" style={{ color: '#F59E0B' }} strokeWidth={2} />;
       case 'achievement':
         return <Award className="w-5 h-5" style={{ color: '#A855F7' }} strokeWidth={2} />;
       case 'reminder':
@@ -570,6 +800,8 @@ function NotificationItem({
         return t.isDark ? 'rgba(99,102,241,0.15)' : 'rgba(99,102,241,0.1)';
       case 'friend_request':
         return t.isDark ? 'rgba(34,197,94,0.15)' : 'rgba(34,197,94,0.1)';
+      case 'competition_result':
+        return t.isDark ? 'rgba(245,158,11,0.16)' : 'rgba(245,158,11,0.1)';
       case 'result':
         return t.isDark ? 'rgba(251,191,36,0.15)' : 'rgba(251,191,36,0.1)';
       case 'achievement':
@@ -628,7 +860,7 @@ function NotificationItem({
         {/* Content */}
         <div className="flex-1 min-w-0">
           {/* Sender info for social notifications */}
-          {notification.sender_name && notification.sender_avatar && (
+          {notification.type !== 'competition_result' && notification.sender_name && notification.sender_avatar && (
             <div className="flex items-center gap-2 mb-2">
               <img
                 src={notification.sender_avatar}
@@ -647,13 +879,42 @@ function NotificationItem({
             className="font-bold text-sm sm:text-base mb-1"
             style={{ color: t.textPrimary }}
           >
-            {notification.title}
+            {notification.type === 'competition_result' ? 'Musobaqa natijasi' : notification.title}
           </h4>
 
           {/* Description */}
-          <p className="text-xs sm:text-sm mb-2" style={{ color: t.textSecondary }}>
-            {notification.description}
-          </p>
+          {notification.type === 'competition_result' ? (
+            <div
+              className="mb-3 rounded-xl px-3.5 py-3"
+              style={{
+                background: t.isDark
+                  ? 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(99,102,241,0.08))'
+                  : 'linear-gradient(135deg, rgba(245,158,11,0.08), rgba(99,102,241,0.05))',
+                border: `1px solid ${t.isDark ? 'rgba(245,158,11,0.24)' : 'rgba(245,158,11,0.2)'}`,
+              }}
+            >
+              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: t.textSecondary }}>
+                {notification.metadata?.rank && notification.metadata?.quiz_title ? (
+                  <>
+                    Tabriklaymiz! Siz{' '}
+                    <span className="font-bold" style={{ color: t.textPrimary }}>
+                      “{notification.metadata.quiz_title}”
+                    </span>{' '}
+                    musobaqasida{' '}
+                    <span className="font-bold" style={{ color: '#F59E0B' }}>
+                      {notification.metadata.rank}-o‘rin
+                    </span>{'ni egalladingiz.'}
+                  </>
+                ) : (
+                  'Musobaqa natijangiz tayyor. Natijangiz va reytingni ko‘rish uchun quyidagi tugmani bosing.'
+                )}
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs sm:text-sm mb-2" style={{ color: t.textSecondary }}>
+              {notification.description}
+            </p>
+          )}
 
           {/* Metadata & Actions by Type */}
           {notification.type === 'quiz_invite' && (
@@ -664,6 +925,12 @@ function NotificationItem({
                   <div className="flex items-center gap-1">
                     <Users className="w-3 h-3" strokeWidth={2} />
                     <span>{notification.metadata.participants_count} ishtirokchi</span>
+                  </div>
+                )}
+                {notification.metadata?.session_code && (
+                  <div className="flex items-center gap-1">
+                    <FileText className="w-3 h-3" strokeWidth={2} />
+                    <span>Kod: {notification.metadata.session_code}</span>
                   </div>
                 )}
                 {notification.metadata?.expires_at && (
@@ -682,6 +949,7 @@ function NotificationItem({
               {/* Actions */}
               <div className="flex gap-2">
                 <button
+                  disabled={isActionLoading}
                   onClick={(e) => {
                     e.stopPropagation();
                     onAcceptQuiz(notification.notification_id, notification.metadata?.session_id);
@@ -691,12 +959,15 @@ function NotificationItem({
                     background: 'linear-gradient(135deg, #6366F1, #8B5CF6)',
                     color: '#fff',
                     boxShadow: '0 2px 6px rgba(99,102,241,0.3)',
+                    opacity: isActionLoading ? 0.7 : 1,
+                    cursor: isActionLoading ? 'not-allowed' : 'pointer',
                   }}
                 >
                   <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
-                  Qabul qilish
+                  {isActionLoading ? 'Kutilmoqda...' : 'Qabul qilish'}
                 </button>
                 <button
+                  disabled={isActionLoading}
                   onClick={(e) => {
                     e.stopPropagation();
                     onDeclineQuiz(notification.notification_id);
@@ -706,6 +977,8 @@ function NotificationItem({
                     background: t.isDark ? 'rgba(239,68,68,0.12)' : 'rgba(239,68,68,0.08)',
                     color: '#EF4444',
                     border: '1px solid rgba(239,68,68,0.25)',
+                    opacity: isActionLoading ? 0.7 : 1,
+                    cursor: isActionLoading ? 'not-allowed' : 'pointer',
                   }}
                 >
                   <X className="w-3.5 h-3.5" strokeWidth={2} />
@@ -728,6 +1001,7 @@ function NotificationItem({
               {/* Actions */}
               <div className="flex gap-2">
                 <button
+                  disabled={isActionLoading}
                   onClick={(e) => {
                     e.stopPropagation();
                     onAcceptFriend(notification.notification_id, notification.sender_id);
@@ -737,12 +1011,15 @@ function NotificationItem({
                     background: 'linear-gradient(135deg, #22C55E, #16A34A)',
                     color: '#fff',
                     boxShadow: '0 2px 6px rgba(34,197,94,0.3)',
+                    opacity: isActionLoading ? 0.7 : 1,
+                    cursor: isActionLoading ? 'not-allowed' : 'pointer',
                   }}
                 >
                   <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
-                  Qabul qilish
+                  {isActionLoading ? 'Kutilmoqda...' : 'Qabul qilish'}
                 </button>
                 <button
+                  disabled={isActionLoading}
                   onClick={(e) => {
                     e.stopPropagation();
                     onDeclineFriend(notification.notification_id);
@@ -752,6 +1029,8 @@ function NotificationItem({
                     background: t.isDark ? 'rgba(239,68,68,0.12)' : 'rgba(239,68,68,0.08)',
                     color: '#EF4444',
                     border: '1px solid rgba(239,68,68,0.25)',
+                    opacity: isActionLoading ? 0.7 : 1,
+                    cursor: isActionLoading ? 'not-allowed' : 'pointer',
                   }}
                 >
                   <X className="w-3.5 h-3.5" strokeWidth={2} />
@@ -777,6 +1056,7 @@ function NotificationItem({
                     {notification.metadata.percentage}% to'g'ri
                   </div>
                 )}
+
                 {notification.metadata?.rank && (
                   <div className="flex items-center gap-1.5 text-xs" style={{ color: t.textMuted }}>
                     <Trophy className="w-3.5 h-3.5" style={{ color: '#FBBF24' }} strokeWidth={2} />
@@ -805,6 +1085,59 @@ function NotificationItem({
                 style={{ color: t.isDark ? '#818CF8' : '#6366F1' }}
               >
                 Batafsil ko'rish →
+              </button>
+            </div>
+          )}
+
+          {notification.type === 'competition_result' && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 flex-wrap">
+                {notification.metadata?.rank && notification.metadata.rank <= 3 && (
+                  <div
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold"
+                    style={{
+                      background: notification.metadata.rank === 1
+                        ? 'linear-gradient(135deg, rgba(251,191,36,0.24), rgba(245,158,11,0.12))'
+                        : notification.metadata.rank === 2
+                        ? 'linear-gradient(135deg, rgba(203,213,225,0.28), rgba(148,163,184,0.12))'
+                        : 'linear-gradient(135deg, rgba(251,146,60,0.24), rgba(234,88,12,0.12))',
+                      color: notification.metadata.rank === 1 ? '#F59E0B' : notification.metadata.rank === 2 ? '#94A3B8' : '#F97316',
+                      border: `1px solid ${notification.metadata.rank === 1 ? 'rgba(245,158,11,0.35)' : notification.metadata.rank === 2 ? 'rgba(148,163,184,0.35)' : 'rgba(249,115,22,0.35)'}`,
+                    }}
+                  >
+                    <span className="text-base" aria-hidden="true">
+                      {notification.metadata.rank === 1 ? '🥇' : notification.metadata.rank === 2 ? '🥈' : '🥉'}
+                    </span>
+                    {notification.metadata.rank}-o'rin medali
+                  </div>
+                )}
+                {notification.metadata?.score_percent !== undefined && (
+                  <span
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold"
+                    style={{
+                      background: t.isDark ? 'rgba(99,102,241,0.15)' : 'rgba(99,102,241,0.1)',
+                      color: t.isDark ? '#A5B4FC' : '#4F46E5',
+                      border: '1px solid rgba(99,102,241,0.25)',
+                    }}
+                  >
+                    {notification.metadata.score_percent}% natija
+                  </span>
+                )}
+              </div>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenCompetitionResult(notification);
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                style={{
+                  background: 'linear-gradient(135deg, #6366F1, #8B5CF6)',
+                  color: '#fff',
+                  boxShadow: '0 2px 6px rgba(99,102,241,0.3)',
+                }}
+              >
+                <Eye className="w-3.5 h-3.5" strokeWidth={2} />
+                Ko'rish
               </button>
             </div>
           )}
