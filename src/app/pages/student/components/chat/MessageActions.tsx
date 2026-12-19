@@ -22,7 +22,8 @@ interface MessageActionsProps {
   onToggleReactionPicker: () => void;
   onReact: (emoji: string) => void;
   onReply: () => void;
-  onForward: (message: Message) => void;
+  /** MessagesList xabarni yopilmaga allaqachon bog'lab yuboradi. */
+  onForward: () => void;
   onEdit: () => void;
   onDelete: () => void;
   onCloseActionMenu: () => void;
@@ -172,7 +173,7 @@ export function MessageActions({
                   <button
                   onClick={() => {
                     onCloseActionMenu();
-                    onForward(message);
+                    onForward();
                   }}
                     className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all"
                     style={{ background: 'var(--color-muted)', borderRadius: 'var(--radius-lg)' }}
@@ -355,7 +356,7 @@ export function MessageActions({
                 <button
                   onClick={() => {
                     onCloseMessageActionsModal();
-                    onForward(message);
+                    onForward();
                   }}
                   className="w-full flex items-center gap-3 px-4 py-3 active:scale-95 transition-all justify-between"
                   style={{ background: 'transparent', borderRadius: '0.5rem' }}

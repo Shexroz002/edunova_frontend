@@ -915,7 +915,7 @@ export function RegisterPage() {
                 <BookOpen style={{ width: 24, height: 24, color: '#6366F1' }} strokeWidth={1.75} />
               </div>
               <h1 className="text-xl font-bold" style={{ color: t.textPrimary }}>Ro'yxatdan o'tish</h1>
-              <p className="text-xs mt-0.5" style={{ color: t.textMuted }}>EduPanel — O'qituvchi boshqaruv tizimi</p>
+              <p className="text-xs mt-0.5" style={{ color: t.textMuted }}>EduNova — O'quv platformasi</p>
             </div>
 
             {/* Step indicator */}

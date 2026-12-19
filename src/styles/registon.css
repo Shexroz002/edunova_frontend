@@ -1,0 +1,275 @@
+/*
+ * Registon — EduNova mobil ilovasining dizayn tizimi, web uchun.
+ *
+ * Manba: ../edunova_mobile/lib/core/theme/registon_colors.dart
+ * Qiymatlar o'sha fayldan bir-ma-bir ko'chirilgan, hech biri qayta
+ * tanlanmagan — kontrast mobil tomonda o'lchab chiqilgan
+ * (docs/design/asosiy-v2/asosiy-v2.html): matn ≥4.5:1, yirik matn va
+ * boshqaruvlar ≥3:1.
+ *
+ * `--r-border` faqat bezak uchun; o'quvchi topishi kerak bo'lgan narsa —
+ * input, tugma cheti — `--r-outline` ishlatadi.
+ *
+ * Qorong'u rejim `.dark` klassi orqali (ThemeContext shuni qo'yadi).
+ */
+
+:root {
+  /* Turkuaz: havolalar, ikonkalar, progress */
+  --r-primary: #0B6A6E;
+  /* Oq matn ortidagi turkuaz (qorong'uda --r-primary dan to'qroq) */
+  --r-primary-fill: #0B6A6E;
+  /* Za'faron: sahifadagi yagona asosiy tugma va kichik urg'ular */
+  --r-accent: #E3A21A;
+  --r-on-accent: #14262A;
+
+  --r-bg: #F2F5F4;
+  --r-surface: #FFFFFF;
+  --r-text: #14262A;
+  --r-text2: #465A5E;
+  --r-border: #D3DCDB;
+  --r-outline: #76888A;
+
+  --r-success: #2B7A2F;
+  --r-error: #B83A2E;
+  --r-warn: #8F5B00;
+
+  /* To'ldirilgan hero paneli va undagi matn */
+  --r-panel: #0B6A6E;
+  --r-on-panel: #F2FAF9;
+  --r-on-panel2: #BFE3E1;
+
+  /* Ikonkalar ortidagi och fonlar */
+  --r-tint: #E8F0EF;
+  --r-err-tint: #F8E7E4;
+  --r-acc-tint: #FBF0D6;
+  --r-avatar: #CFE3E1;
+
+  /* Shriftlar — mobil assets/fonts dagi oila nomlari */
+  --r-font-title: 'Literata', Georgia, serif;
+  --r-font-body: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+
+  /* Radiuslar — registon.dart dagi qiymatlar */
+  --r-radius-btn: 12px;
+  --r-radius-card: 14px;
+  --r-radius-block: 18px;
+  --r-radius-pill: 999px;
+
+  /* Kontent kengligi (brief) */
+  --r-width-text: 720px;
+  /* Mobil `Breakpoints.contentMaxWidth` — bitta ustunli sahifalar. */
+  --r-width-content: 960px;
+  --r-width-dash: 1280px;
+}
+
+:root.dark,
+.dark {
+  --r-primary: #5CC6C1;
+  --r-primary-fill: #0E7A7E;
+  --r-accent: #EDB646;
+
+  --r-bg: #111716;
+  --r-surface: #19211F;
+  --r-text: #E5ECEA;
+  --r-text2: #A3B1AE;
+  --r-border: #33403D;
+  --r-outline: #6B7C78;
+
+  --r-success: #74C978;
+  --r-error: #F08A7D;
+  --r-warn: #E8B04F;
+
+  --r-panel: #0F3B3C;
+  --r-on-panel: #E5F4F3;
+  --r-on-panel2: #9FD3CF;
+
+  --r-tint: #212B29;
+  --r-err-tint: #3A2421;
+  --r-acc-tint: #3A3020;
+  --r-avatar: #2A3A38;
+}
+
+/*
+ * Avatar ranglari: ism bo'yicha tanlanadi (registon_colors.dart dagi
+ * `avatarHues`). Ikkala rejimda ham bir xil — matn ularning ustiga oq.
+ */
+:root {
+  --r-hue-0: #B36B00;
+  --r-hue-1: #3B5FA8;
+  --r-hue-2: #B83A2E;
+  --r-hue-3: #6B4A12;
+  --r-hue-4: #2B7A2F;
+  --r-hue-5: #0F6B6B;
+}
+
+/*
+ * Registon'ga ko'chirilgan sahifalar shu klassni oladi. Shunda sahifa
+ * tokenlarni oladi va ilovaning eski indigo ko'rinishidan ajraladi.
+ */
+.registon {
+  background: var(--r-bg);
+  color: var(--r-text);
+  font-family: var(--r-font-body);
+}
+
+.registon h1,
+.registon h2,
+.registon h3,
+.registon .r-title {
+  font-family: var(--r-font-title);
+  font-weight: 700;
+}
+
+/* Fokus halqasi — klaviatura bilan yurish uchun (brief: web qulayliklari) */
+.registon :focus-visible {
+  outline: 2px solid var(--r-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .registon *,
+  .registon *::before,
+  .registon *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Modal: telefonda pastdan chiqadi (faqat yuqori burchaklar yumaloq),
+ * 640 px dan keng ekranda markazdagi oyna bo'ladi.
+ */
+.r-modal {
+  border-radius: var(--r-radius-block) var(--r-radius-block) 0 0;
+}
+
+@media (min-width: 640px) {
+  .r-modal {
+    border-radius: var(--r-radius-block);
+  }
+}
+
+/* ── Bellashuv sahnasi ─────────────────────────────────────────────────────
+   Mobil `duel/presentation/widgets` dagi animatsiyalar. Harakatni kamaytirish
+   so'ralganda hammasi to'xtaydi (fayl oxiridagi `prefers-reduced-motion`
+   blokiga qo'shimcha). */
+
+/* Radarning aylanadigan nuri — 2.6 s. */
+@keyframes r-sweep { to { transform: rotate(360deg); } }
+.duel-sweep { animation: r-sweep 2600ms linear infinite; }
+
+/* Markazdan chiqadigan to'lqin. */
+@keyframes r-pulse {
+  from { transform: scale(0.45); opacity: 0.35; }
+  to   { transform: scale(1.25); opacity: 0; }
+}
+.duel-pulse { animation: r-pulse 2600ms linear infinite; }
+
+/* Navbatdagi "?" belgisi nur bilan birga nafas oladi. */
+@keyframes r-blip {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50%      { opacity: 1;    transform: scale(1); }
+}
+.duel-blip { animation: r-blip 2600ms ease-in-out infinite; }
+
+/* VS sahnasidagi sekin ko'tariladigan nuqtalar. */
+@keyframes r-drift {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50%      { transform: translateY(-14px); opacity: 1; }
+}
+.duel-drift { animation: r-drift 6s ease-in-out infinite; }
+
+/* "Raqib qidirilmoqda" ning uchta nuqtasi. */
+@keyframes r-dot {
+  0%, 20%, 100% { opacity: 0.2; }
+  50%           { opacity: 1; }
+}
+.duel-dot { animation: r-dot 1200ms ease-in-out infinite; }
+
+/* VS sahnasiga kirish: chetdan sirg'alib kelish. */
+@keyframes r-slide-left {
+  from { transform: translateX(-150%) scale(0.9); opacity: 0; }
+  to   { transform: translateX(0) scale(1); opacity: 1; }
+}
+@keyframes r-slide-right {
+  from { transform: translateX(150%) scale(0.9); opacity: 0; }
+  to   { transform: translateX(0) scale(1); opacity: 1; }
+}
+.duel-in-left  { animation: r-slide-left 600ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both; }
+.duel-in-right { animation: r-slide-right 600ms cubic-bezier(0.22, 1, 0.36, 1) 600ms both; }
+
+/* "VS" zarbasi va undan tarqaladigan to'lqin. */
+@keyframes r-strike {
+  from { transform: scale(2.6); opacity: 0; }
+  70%  { transform: scale(0.88); opacity: 1; }
+  to   { transform: scale(1); opacity: 1; }
+}
+.duel-strike { animation: r-strike 400ms ease-out 1500ms both; }
+
+@keyframes r-shock {
+  from { transform: scale(0.2); opacity: 0.55; }
+  to   { transform: scale(2.6); opacity: 0; }
+}
+.duel-shock { animation: r-shock 760ms ease-out 1560ms both; }
+
+@keyframes r-flash {
+  0%   { opacity: 0; }
+  20%  { opacity: 0.22; }
+  100% { opacity: 0; }
+}
+.duel-flash { animation: r-flash 360ms ease-out 1560ms both; }
+
+@keyframes r-rise {
+  from { transform: translateY(12%); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+.duel-names  { animation: r-rise 400ms ease-out 1900ms both; }
+.duel-bottom { animation: r-rise 340ms ease-out 2300ms both; }
+
+/* Natija nishoni: ortidagi nurlar va chiqib kelish. */
+@keyframes r-rays { to { transform: rotate(360deg); } }
+.duel-rays { animation: r-rays 18s linear infinite; }
+
+@keyframes r-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  70%  { transform: scale(1.08); opacity: 1; }
+  to   { transform: scale(1); opacity: 1; }
+}
+.duel-pop { animation: r-pop 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* G'alabadagi konfetti. */
+@keyframes r-confetti {
+  from { transform: translateY(-20px) rotate(0deg); opacity: 0; }
+  10%  { opacity: 1; }
+  to   { transform: translateY(420px) rotate(540deg); opacity: 0; }
+}
+.duel-confetti { animation: r-confetti 2.6s linear infinite; }
+
+/* Reaksiya pufagi. */
+@keyframes r-bubble {
+  from { transform: scale(0.7); opacity: 0; }
+  60%  { transform: scale(1.04); opacity: 1; }
+  to   { transform: scale(1); opacity: 1; }
+}
+.duel-bubble { animation: r-bubble 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+/* Vaqt halqasi oz qolganda uriladi. */
+@keyframes r-beat {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.06); }
+}
+.duel-beat { animation: r-beat 1s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .duel-sweep, .duel-pulse, .duel-blip, .duel-drift, .duel-dot, .duel-rays,
+  .duel-confetti, .duel-beat {
+    animation: none;
+  }
+  .duel-in-left, .duel-in-right, .duel-strike, .duel-shock, .duel-flash,
+  .duel-names, .duel-bottom, .duel-pop, .duel-bubble {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+  }
+}

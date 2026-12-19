@@ -2,12 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { useTheme } from '../../components/ThemeContext';
-import {
-  contacts,
-  groupMembers,
-  quickReactions,
-  chats as mockChats,
-} from './data/chatMockData';
+import { quickReactions } from './data/chatReactions';
 import type {
   AttachmentType,
   ChatFilter,
@@ -19,6 +14,8 @@ import type {
   ApiReaction,
   ChatDetail,
   ChatMember,
+  Contact,
+  GroupMember,
 } from './types/chat';
 import { getMessagePreviewText } from './types/chat';
 import { ChatHeader } from './components/chat/ChatHeader';
@@ -33,6 +30,9 @@ import { SideMenu } from './components/chat/SideMenu';
 import { UserInfoPanel } from './components/chat/UserInfoPanel';
 import { getStoredAuthSession, getValidAccessToken, refreshStoredAuthToken } from '../../lib/auth';
 import { getChatDetail, getChatMessages } from './services/chatApi';
+import {
+  fetchFriends, fullNameOf as friendFullName, handleOf as friendHandle,
+} from './friends/api';
 import {
   type ChatWsIncomingEvent,
   type ChatWsMessagePayload,
@@ -427,7 +427,7 @@ export function StudentChatPage() {
   const { theme: t } = useTheme();
   const storedSession = getStoredAuthSession();
   const currentUserId = storedSession?.user?.id ?? null;
-  const [chatList, setChatList] = useState<ChatPreview[]>(mockChats);
+  const [chatList, setChatList] = useState<ChatPreview[]>([]);
   const [selectedChat, setSelectedChat] = useState<string | null>(null);
   const [selectedChatDetail, setSelectedChatDetail] = useState<ChatDetail | null>(null);
   const [selectedChatDetailLoading, setSelectedChatDetailLoading] = useState(false);
@@ -532,9 +532,10 @@ export function StudentChatPage() {
       } catch (error) {
         if (!isMounted) return;
         if ((error as Error).name !== 'AbortError') {
+          // Ilgari bu yerda soxta chatlar ro'yxati ko'rsatilardi — ya'ni
+          // o'quvchi o'ylab topilgan suhbatlarni ko'rardi. Endi faqat xato
+          // matni chiqadi (`CLAUDE.md`: soxta UI ko'chirilmaydi).
           setChatsError(error instanceof Error ? error.message : 'Chatlarni yuklashda xatolik');
-          setChatList(mockChats);
-          setSelectedChat((currentSelected) => currentSelected ?? mockChats[0]?.id ?? null);
         }
       } finally {
         if (isMounted) {
@@ -732,6 +733,57 @@ export function StudentChatPage() {
       isMounted = false;
     };
   }, [currentUserId, selectedChat]);
+
+  /**
+   * "Kontaktlar" oynasi — o'quvchining haqiqiy do'stlari
+   * (`/users/contact/list/`). Ilgari bu yerda sakkizta o'ylab topilgan odam
+   * turardi.
+   */
+  const [contacts, setContacts] = useState<Contact[]>([]);
+
+  useEffect(() => {
+    if (!showContactsModal || contacts.length > 0) return;
+    let cancelled = false;
+    fetchFriends({ size: 100 })
+      .then((page) => {
+        if (cancelled) return;
+        setContacts(page.items.map((row) => {
+          const name = friendFullName(row.friend);
+          return {
+            id: String(row.friend.id),
+            name,
+            avatar: getInitials(name),
+            // Kontaktlar endpointi onlayn holatini bermaydi.
+            isOnline: false,
+            lastSeen: friendHandle(row.friend),
+          };
+        }));
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [showContactsModal, contacts.length]);
+
+  /**
+   * Guruh a'zolari — ochilgan chatning o'z ma'lumotidan (`/chats/{id}` dagi
+   * `members`). Ilgari bu yerda soxta ro'yxat turardi: har guruhda bir xil
+   * oltita o'ylab topilgan odam ko'rinardi.
+   */
+  const groupMembers = useMemo<GroupMember[]>(() => {
+    const members = selectedChatDetail?.members ?? [];
+    return members.map((member) => {
+      const name = `${member.first_name} ${member.last_name}`.trim() || member.username;
+      return {
+        id: String(member.user_id),
+        name,
+        avatar: getInitials(name),
+        // Hech bir endpoint "oxirgi ko'rilgan" vaqtini bermaydi, shuning
+        // uchun faqat server aytgan onlayn holati ko'rsatiladi.
+        status: member.is_online ? 'online' : '',
+        role: member.role,
+        isOnline: member.is_online,
+      };
+    });
+  }, [selectedChatDetail]);
 
   const selectedChatDisplay = useMemo<ChatPreview | null>(() => {
     if (!selectedChatData) return null;

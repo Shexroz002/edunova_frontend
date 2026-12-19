@@ -17,7 +17,7 @@ interface MessageBubbleProps {
   onToggleReactionPicker: () => void;
   onReact: (emoji: string) => void;
   onReply: () => void;
-  onForward: (message: Message) => void;
+  onForward: () => void;
   onEdit: () => void;
   onDelete: () => void;
   onTouchStart: () => void;

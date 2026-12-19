@@ -7,11 +7,12 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../components/ThemeContext.tsx';
 import { getValidAccessToken, refreshStoredAuthToken } from '../../lib/auth.ts';
+import { formatUzDate } from '../../lib/date';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
 
 // ─────────────────────────────────────────────
-//  Mock data (keyed by session id)
+//  Session meta
 // ─────────────────────────────────────────────
 interface SessionMeta {
   sessionId: number;
@@ -29,23 +30,6 @@ interface SessionMeta {
   hardestQuestionAccuracy: number;
   totalQ: number;
 }
-
-const DEFAULT_META: SessionMeta = {
-  sessionId: 0,
-  quizId: 0,
-  quizName: 'Mathematics Test',
-  subject: 'Matematika',
-  status: 'finished',
-  date: '4 aprel, 2025',
-  participants: 32,
-  duration: '24 daq',
-  avgScore: 71,
-  highestScore: 92,
-  lowestScore: 10,
-  hardestQuestionNumber: 9,
-  hardestQuestionAccuracy: 38,
-  totalQ: 10,
-};
 
 interface SessionResultDetailsResponse {
   session_id: number;
@@ -175,11 +159,7 @@ function formatSessionDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Sana mavjud emas';
 
-  const datePart = new Intl.DateTimeFormat('uz-UZ', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  }).format(date);
+  const datePart = formatUzDate(date);
 
   const timePart = new Intl.DateTimeFormat('uz-UZ', {
     hour: '2-digit',
@@ -345,7 +325,7 @@ export function SessionResultPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams<{ id: string }>();
-  const [meta, setMeta] = useState<SessionMeta>(DEFAULT_META);
+  const [meta, setMeta] = useState<SessionMeta | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [questionAccuracy, setQuestionAccuracy] = useState<QuestionAccuracyItem[]>([]);
@@ -387,6 +367,7 @@ export function SessionResultPage() {
         setMeta(mapSessionMeta(data));
       } catch (err) {
         if (cancelled) return;
+        setMeta(null);
         setError(err instanceof Error ? err.message : 'Session tafsilotlarini yuklab bo‘lmadi');
       } finally {
         if (!cancelled) setLoading(false);
@@ -480,23 +461,25 @@ export function SessionResultPage() {
     ? questionAccuracy.reduce((lowest, current) => (
       current.accuracy < lowest.accuracy ? current : lowest
     ))
-    : {
-      id: 0,
-      q: meta.hardestQuestionNumber,
-      label: `Q${meta.hardestQuestionNumber}`,
-      accuracy: meta.hardestQuestionAccuracy,
-      level: 'hard',
-    };
+    : meta
+      ? {
+        id: 0,
+        q: meta.hardestQuestionNumber,
+        label: `Q${meta.hardestQuestionNumber}`,
+        accuracy: meta.hardestQuestionAccuracy,
+        level: 'hard',
+      }
+      : null;
 
   // Scrollbar colors
   const scrollThumb = t.isDark ? '#334155' : '#CBD5E1';
   const scrollThumbH = t.isDark ? '#475569' : '#94A3B8';
   const scrollTrack = t.isDark ? '#0F172A' : '#F1F5F9';
 
-  const statusLabel = meta.status === 'finished' ? 'Yakunlangan' : meta.status;
-  const statusColor = meta.status === 'finished' ? '#22C55E' : '#F59E0B';
-  const statusBg = meta.status === 'finished' ? 'rgba(34,197,94,0.1)' : 'rgba(245,158,11,0.1)';
-  const statusBorder = meta.status === 'finished' ? '1px solid rgba(34,197,94,0.25)' : '1px solid rgba(245,158,11,0.25)';
+  const statusLabel = meta ? (meta.status === 'finished' ? 'Yakunlangan' : meta.status) : '';
+  const statusColor = meta?.status === 'finished' ? '#22C55E' : '#F59E0B';
+  const statusBg = meta?.status === 'finished' ? 'rgba(34,197,94,0.1)' : 'rgba(245,158,11,0.1)';
+  const statusBorder = meta?.status === 'finished' ? '1px solid rgba(34,197,94,0.25)' : '1px solid rgba(245,158,11,0.25)';
 
   const loadMoreLeaderboard = async () => {
     if (!id || leaderboardLoading || leaderboardLoadingMore || leaderboardPage >= leaderboardPages) return;
@@ -533,6 +516,10 @@ export function SessionResultPage() {
 
   const handleDownloadPdf = async () => {
     if (!id || exporting) return;
+    if (!meta) {
+      setExportError("Session ma'lumotlari yuklanmagan, hisobotni yuklab bo'lmaydi");
+      return;
+    }
 
     setExporting(true);
     setExportError('');
@@ -658,43 +645,47 @@ export function SessionResultPage() {
                 <h1 className="text-xl sm:text-2xl font-bold" style={{ color: t.textPrimary }}>
                   Session Natijalari
                 </h1>
-                <span
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg"
-                  style={{ background: statusBg, color: statusColor, border: statusBorder }}
-                >
-                  <CheckCircle2 className="w-3 h-3" strokeWidth={2} />
-                  {statusLabel}
-                </span>
+                {meta && (
+                  <span
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg"
+                    style={{ background: statusBg, color: statusColor, border: statusBorder }}
+                  >
+                    <CheckCircle2 className="w-3 h-3" strokeWidth={2} />
+                    {statusLabel}
+                  </span>
+                )}
               </div>
               <p className="text-sm font-semibold mb-3" style={{ color: t.textSecondary }}>
-                {meta.quizName}
+                {meta ? meta.quizName : loading ? 'Yuklanmoqda...' : '—'}
               </p>
-              <div className="flex flex-wrap gap-5">
-                {[
-                  { Icon: CalendarDays, label: meta.date, id: 'date' },
-                  { Icon: Users, label: `${meta.participants} ta o'quvchi`, id: 'students' },
-                  { Icon: Clock, label: `${meta.duration} davomiylik`, id: 'duration' },
-                  { Icon: TrendingUp, label: `${meta.avgScore}% o'rtacha ball`, id: 'avg' },
-                ].map(({ Icon, label, id: metaId }) => (
-                  <div key={metaId} className="flex items-center gap-1.5">
-                    <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: t.textMuted }} strokeWidth={1.75} />
-                    <span className="text-xs" style={{ color: t.textSecondary }}>{label}</span>
-                  </div>
-                ))}
-              </div>
+              {meta && (
+                <div className="flex flex-wrap gap-5">
+                  {[
+                    { Icon: CalendarDays, label: meta.date, id: 'date' },
+                    { Icon: Users, label: `${meta.participants} ta o'quvchi`, id: 'students' },
+                    { Icon: Clock, label: `${meta.duration} davomiylik`, id: 'duration' },
+                    { Icon: TrendingUp, label: `${meta.avgScore}% o'rtacha ball`, id: 'avg' },
+                  ].map(({ Icon, label, id: metaId }) => (
+                    <div key={metaId} className="flex items-center gap-1.5">
+                      <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: t.textMuted }} strokeWidth={1.75} />
+                      <span className="text-xs" style={{ color: t.textSecondary }}>{label}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Export button */}
             <button
               onClick={() => { handleDownloadPdf().catch(() => { }); }}
-              disabled={exporting}
+              disabled={exporting || !meta}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shrink-0"
               style={{
                 background: t.bgCard,
                 border: `1px solid ${t.border}`,
                 color: t.textSecondary,
-                opacity: exporting ? 0.7 : 1,
-                cursor: exporting ? 'wait' : 'pointer',
+                opacity: exporting || !meta ? 0.7 : 1,
+                cursor: exporting ? 'wait' : !meta ? 'not-allowed' : 'pointer',
               }}
               onMouseEnter={(e) => {
                 (e.currentTarget as HTMLElement).style.background = t.accentMuted;
@@ -734,10 +725,10 @@ export function SessionResultPage() {
       ══════════════════════════════════════ */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
         {[
-          { label: "O'rtacha Ball", val: `${meta.avgScore}%`, color: '#6366F1', bg: 'rgba(99,102,241,0.08)', border: 'rgba(99,102,241,0.2)', Icon: Target },
-          { label: 'Eng Yuqori Ball', val: `${meta.highestScore}%`, color: '#22C55E', bg: 'rgba(34,197,94,0.08)', border: 'rgba(34,197,94,0.2)', Icon: Star },
-          { label: 'Eng Past Ball', val: `${meta.lowestScore}%`, color: '#3B82F6', bg: 'rgba(59,130,246,0.08)', border: 'rgba(59,130,246,0.2)', Icon: TrendingUp },
-          { label: 'Qiyin Savol', val: `Q${hardestQ.q} (${hardestQ.accuracy}%)`, color: '#F59E0B', bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.2)', Icon: BarChart3 },
+          { label: "O'rtacha Ball", val: meta ? `${meta.avgScore}%` : '—', color: '#6366F1', bg: 'rgba(99,102,241,0.08)', border: 'rgba(99,102,241,0.2)', Icon: Target },
+          { label: 'Eng Yuqori Ball', val: meta ? `${meta.highestScore}%` : '—', color: '#22C55E', bg: 'rgba(34,197,94,0.08)', border: 'rgba(34,197,94,0.2)', Icon: Star },
+          { label: 'Eng Past Ball', val: meta ? `${meta.lowestScore}%` : '—', color: '#3B82F6', bg: 'rgba(59,130,246,0.08)', border: 'rgba(59,130,246,0.2)', Icon: TrendingUp },
+          { label: 'Qiyin Savol', val: hardestQ ? `Q${hardestQ.q} (${hardestQ.accuracy}%)` : '—', color: '#F59E0B', bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.2)', Icon: BarChart3 },
         ].map(({ label, val, color, bg, border, Icon }) => (
           <div
             key={label}
@@ -981,7 +972,7 @@ export function SessionResultPage() {
           <div>
             <h3 className="text-base font-semibold" style={{ color: t.textPrimary }}>O'quvchi Natijalari</h3>
             <p className="text-xs mt-0.5" style={{ color: t.textMuted }}>
-              {leaderboardTotal || meta.participants} ta o'quvchi · tartib: {sortBy === 'score' ? 'ball' : sortBy === 'correct' ? "to'g'ri javoblar" : 'vaqt'}
+              {leaderboardTotal || meta?.participants || 0} ta o'quvchi · tartib: {sortBy === 'score' ? 'ball' : sortBy === 'correct' ? "to'g'ri javoblar" : 'vaqt'}
             </p>
           </div>
           {/* Sort pills */}

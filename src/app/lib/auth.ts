@@ -85,7 +85,9 @@ export function persistAuthSession(data: LoginResponse | (RefreshResponse & { us
   );
 }
 
-export async function refreshStoredAuthToken() {
+let refreshInFlight: Promise<RefreshResponse | null> | null = null;
+
+async function performTokenRefresh(): Promise<RefreshResponse | null> {
   const session = getStoredAuthSession();
   if (!session?.refresh_token) return null;
 
@@ -110,21 +112,50 @@ export async function refreshStoredAuthToken() {
   return data;
 }
 
+/**
+ * Har bir sahifa bir nechta so'rovni parallel yuboradi. Ular bir vaqtda
+ * yangilashga urinsa, refresh token rotatsiyasida bir-birining tokenini
+ * bekor qiladi va foydalanuvchi sababsiz tizimdan chiqib ketadi.
+ * Shuning uchun bir vaqtning o'zidagi barcha chaqiruvlar bitta so'rovni
+ * baham ko'radi.
+ */
+export function refreshStoredAuthToken(): Promise<RefreshResponse | null> {
+  if (!refreshInFlight) {
+    refreshInFlight = performTokenRefresh().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+
+  return refreshInFlight;
+}
+
+function readAccessTokenExpiry(accessToken: string): number {
+  try {
+    const payload = JSON.parse(atob(accessToken.split('.')[1] ?? ''));
+    return typeof payload?.exp === 'number' ? payload.exp * 1000 : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export async function getValidAccessToken() {
   const session = getStoredAuthSession();
   if (!session?.access_token) return null;
 
-  try {
-    const payload = JSON.parse(atob(session.access_token.split('.')[1] ?? ''));
-    const expiresAt = typeof payload?.exp === 'number' ? payload.exp * 1000 : 0;
+  const expiresAt = readAccessTokenExpiry(session.access_token);
 
-    if (expiresAt && expiresAt - Date.now() <= 60_000) {
-      const refreshed = await refreshStoredAuthToken();
-      return refreshed?.access_token ?? null;
-    }
-  } catch {
+  // expiresAt = 0 => muddatni o'qib bo'lmadi. Tokenni o'zini qaytaramiz,
+  // 401 kelsa chaqiruvchi baribir yangilashga uradi.
+  if (!expiresAt || expiresAt - Date.now() > 60_000) {
     return session.access_token;
   }
 
-  return session.access_token;
+  try {
+    const refreshed = await refreshStoredAuthToken();
+    return refreshed?.access_token ?? null;
+  } catch {
+    // Yangilash muvaffaqiyatsiz: sessiya allaqachon tozalangan.
+    // Muddati o'tgan tokenni qaytarish o'rniga null qaytaramiz.
+    return null;
+  }
 }

@@ -1025,7 +1025,7 @@ export function StudentsPage() {
         };
     }, [search, classF, perfF, statusF, page, reloadKey]);
 
-    const TABLE_HEADERS = ["O'quvchi", "Sinf", "O'rtacha ball", "Testlar", "So'nggi faoliyat", "Holat", ""];
+    const TABLE_HEADERS = ["O'quvchi", "Guruh", "O'rtacha ball", "Testlar", "So'nggi faoliyat", "Holat", ""];
 
     return (
         <>
@@ -1488,7 +1488,7 @@ export function StudentsPage() {
                                             style={{ background: t.bgInner, border: `1px solid ${t.border}` }}
                                         >
                                             <div className="text-center">
-                                                <p className="text-xs mb-0.5" style={{ color: t.textMuted }}>Sinf</p>
+                                                <p className="text-xs mb-0.5" style={{ color: t.textMuted }}>Guruh</p>
                                                 <div className="flex justify-center">
                                                     <GroupNamesDropdown groups={student.groupNames} t={t} compact />
                                                 </div>

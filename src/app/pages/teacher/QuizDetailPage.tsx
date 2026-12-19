@@ -44,6 +44,7 @@ interface QuizDetailApiResponse {
   title: string;
   description: string;
   subject: string;
+  quiz_generate_type: QuizGenerateTypeApi;
   questions: QuizQuestionApiItem[];
 }
 
@@ -219,6 +220,19 @@ async function fetchQuizDetail(quizId: string) {
   return response.json() as Promise<QuizDetailApiResponse>;
 }
 
+function mapQuizTypeFromApi(type: QuizGenerateTypeApi | null | undefined): QuizType {
+  switch (type) {
+    case 'AI_GENERATE':
+      return 'ai';
+    case 'PDF':
+      return 'pdf';
+    case 'MANUAL':
+      return 'manual';
+    default:
+      return 'undefined';
+  }
+}
+
 function mapQuizTypeToApi(type: QuizType): QuizGenerateTypeApi {
   switch (type) {
     case 'ai':
@@ -293,7 +307,7 @@ function buildQuizDetail(apiQuiz: QuizDetailApiResponse, fallback: Quiz | undefi
     description: apiQuiz.description,
     subject: apiQuiz.subject,
     questions: apiQuiz.questions.length,
-    type: fallback?.type ?? 'manual',
+    type: mapQuizTypeFromApi(apiQuiz.quiz_generate_type),
     createdDate: fallback?.createdDate ?? '-',
     createdMonth: fallback?.createdMonth ?? '',
     attempts: fallback?.attempts ?? 0,
@@ -671,11 +685,13 @@ function StatisticInfoSheet({
 interface EditQuizModalProps {
   open: boolean;
   quiz: QuizDetailView;
+  attempts: number;
+  avgScore: number;
   onClose: () => void;
   onSave: (updated: QuizDetailView) => Promise<void>;
 }
 
-function EditQuizModal({ open, quiz, onClose, onSave }: EditQuizModalProps) {
+function EditQuizModal({ open, quiz, attempts, avgScore, onClose, onSave }: EditQuizModalProps) {
   const { theme: t } = useTheme();
   const titleRef = useRef<HTMLInputElement>(null);
 
@@ -905,7 +921,7 @@ function EditQuizModal({ open, quiz, onClose, onSave }: EditQuizModalProps) {
               <AlertCircle className="w-4 h-4" style={{ color: '#6366F1' }} strokeWidth={1.75} />
             </div>
             <p className="text-xs" style={{ color: t.textMuted }}>
-              Urinishlar soni ({quiz.attempts} ta) va o'rtacha ball ({quiz.avgScore}%) avtomatik hisoblanadi va tahrirlanmaydi.
+              Urinishlar soni ({attempts} ta) va o'rtacha ball ({avgScore}%) avtomatik hisoblanadi va tahrirlanmaydi.
             </p>
           </div>
         </div>
@@ -1132,6 +1148,8 @@ export function QuizDetailPage() {
       <EditQuizModal
         open={editOpen}
         quiz={quiz}
+        attempts={totalAttempts}
+        avgScore={averageScore}
         onClose={() => setEditOpen(false)}
         onSave={async (updated) => {
           await updateQuizDetail(quiz.id, {
@@ -1220,8 +1238,10 @@ export function QuizDetailPage() {
                 {[
                   { Icon: BookOpen, label: quiz.subject },
                   { Icon: Hash, label: `${quiz.questions} ta savol` },
-                  { Icon: Clock, label: quiz.createdDate },
-                  { Icon: Users, label: `${quiz.attempts} urinish` },
+                  ...(quiz.createdDate && quiz.createdDate !== '-'
+                    ? [{ Icon: Clock, label: quiz.createdDate }]
+                    : []),
+                  { Icon: Users, label: `${totalAttempts} urinish` },
                 ].map(({ Icon, label }) => (
                   <div key={label} className="flex items-center gap-1.5">
                     <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: t.textMuted }} strokeWidth={1.75} />
@@ -1231,7 +1251,7 @@ export function QuizDetailPage() {
               </div>
             </div>
 
-            {/* Single action button — Taxrirlash */}
+            {/* Single action button — Tahrirlash */}
             <div className="flex shrink-0">
               <button
                 onClick={() => setEditOpen(true)}
@@ -1247,7 +1267,7 @@ export function QuizDetailPage() {
                 onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; (e.currentTarget as HTMLElement).style.boxShadow = t.isDark ? '0 4px 16px rgba(99,102,241,0.35)' : '0 3px 12px rgba(99,102,241,0.25)'; }}
               >
                 <Edit2 className="w-4 h-4" strokeWidth={2} />
-                Taxrirlash
+                Tahrirlash
               </button>
             </div>
           </div>

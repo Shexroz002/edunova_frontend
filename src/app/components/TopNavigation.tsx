@@ -1,13 +1,14 @@
 import { Bell, Search, ChevronDown, Sun, Moon, Menu } from 'lucide-react';
+import { useLocation } from 'react-router';
 import { useTheme } from './ThemeContext';
+import { formatUzWeekdayDate } from '../lib/date';
+import { resolvePageTitle } from '../lib/pageTitles';
+import type { DisplayProfile } from '../lib/currentUser';
 
 interface TopNavigationProps {
   onMenuClick: () => void;
-  profile: {
-    fullName: string;
-    roleLabel: string;
-    profileImage: string | null;
-  };
+  /** Profil hali yuklanmagan yoki olinmagan bo'lsa `null`. */
+  profile: DisplayProfile | null;
 }
 
 function initialsFromName(name: string) {
@@ -20,7 +21,10 @@ function initialsFromName(name: string) {
 export function TopNavigation({ onMenuClick, profile }: TopNavigationProps) {
   const { theme, toggleTheme } = useTheme();
   const t = theme;
-  const initials = initialsFromName(profile.fullName);
+  const initials = profile ? initialsFromName(profile.fullName) : '';
+  const { pathname } = useLocation();
+  const pageTitle = resolvePageTitle(pathname);
+  const todayLabel = formatUzWeekdayDate(new Date());
 
   return (
     <header
@@ -43,10 +47,10 @@ export function TopNavigation({ onMenuClick, profile }: TopNavigationProps) {
           {/* Title */}
           <div className="min-w-0">
             <h2 className="text-base lg:text-xl font-bold truncate" style={{ color: t.textPrimary }}>
-              Bosh sahifa
+              {pageTitle}
             </h2>
             <p className="text-xs mt-0.5 hidden sm:block" style={{ color: t.textMuted }}>
-              Dushanba, 16 mart, 2026
+              {todayLabel}
             </p>
           </div>
         </div>
@@ -123,9 +127,12 @@ export function TopNavigation({ onMenuClick, profile }: TopNavigationProps) {
           >
             <div
               className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center text-xs font-bold text-white shrink-0"
-              style={{ border: '2px solid #6366F1', background: '#6366F1' }}
+              style={{
+                border: `2px solid ${profile ? '#6366F1' : t.border}`,
+                background: profile ? '#6366F1' : t.bgInner,
+              }}
             >
-              {profile.profileImage ? (
+              {profile?.profileImage ? (
                 <img
                   src={profile.profileImage}
                   alt={profile.fullName}
@@ -133,10 +140,17 @@ export function TopNavigation({ onMenuClick, profile }: TopNavigationProps) {
                 />
               ) : initials}
             </div>
-            <div>
-              <p className="text-sm font-semibold leading-tight" style={{ color: t.textPrimary }}>{profile.fullName}</p>
-              <p className="text-xs leading-tight" style={{ color: t.textSecondary }}>{profile.roleLabel}</p>
-            </div>
+            {profile ? (
+              <div>
+                <p className="text-sm font-semibold leading-tight" style={{ color: t.textPrimary }}>{profile.fullName}</p>
+                <p className="text-xs leading-tight" style={{ color: t.textSecondary }}>{profile.roleLabel}</p>
+              </div>
+            ) : (
+              <div className="space-y-1.5 py-0.5">
+                <div className="h-3 w-24 rounded animate-pulse" style={{ background: t.bgInner }} />
+                <div className="h-2.5 w-16 rounded animate-pulse" style={{ background: t.bgInner }} />
+              </div>
+            )}
             <ChevronDown className="w-4 h-4 ml-1" style={{ color: t.textMuted }} />
           </div>
         </div>

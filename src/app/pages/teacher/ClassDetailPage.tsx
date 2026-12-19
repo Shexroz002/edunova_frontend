@@ -10,6 +10,7 @@ import { useTheme } from '../../components/ThemeContext.tsx';
 import { ALL_CLASSES } from './ClassesPage.tsx';
 import type { ClassItem } from './ClassesPage.tsx';
 import { getValidAccessToken, refreshStoredAuthToken } from '../../lib/auth.ts';
+import { formatUzDayMonth } from '../../lib/date';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
 
@@ -80,7 +81,7 @@ type QuizCard = {
 
 const DEFAULT_CLASS_ITEM: ClassItem = {
   id: 0,
-  name: 'Noma\'lum sinf',
+  name: 'Noma\'lum guruh',
   subject: 'Fan',
   subjectIcon: 'calculator',
   color: '#6366F1',
@@ -93,26 +94,6 @@ const DEFAULT_CLASS_ITEM: ClassItem = {
 };
 
 // ── Per-class mock detail data ─────────────────────────────────────────────────
-function getClassDetails(cls: ClassItem) {
-  const seed = cls.id * 13;
-  const students = [
-    { initials: 'NR', name: 'Nilufar Rahimova', correct: 145, incorrect: 28, tests: 12, avgScore: 85 },
-    { initials: 'BS', name: 'Bobur Saidov', correct: 138, incorrect: 35, tests: 11, avgScore: 82 },
-    { initials: 'AK', name: 'Ali Karimov', correct: 132, incorrect: 41, tests: 11, avgScore: 78 },
-    { initials: 'MY', name: 'Malika Yusupova', correct: 125, incorrect: 48, tests: 10, avgScore: 74 },
-    { initials: 'DS', name: 'Dilshod Sharipov', correct: 118, incorrect: 55, tests: 10, avgScore: 70 },
-  ].sort((a, b) => b.avgScore - a.avgScore).slice(0, 5);
-
-  const quizzes = [
-    { sessionId: cls.id * 1000 + 1, name: `${cls.subject} — 1-bo'lim testi`, date: '14 mart', avgScore: Math.min(98, 72 + seed % 20), submissions: Math.min(cls.students, 22 + seed % 8) },
-    { sessionId: cls.id * 1000 + 2, name: `${cls.subject} — Amaliyot testi`, date: '10 mart', avgScore: Math.min(98, 65 + seed % 25), submissions: Math.min(cls.students, 18 + seed % 6) },
-    { sessionId: cls.id * 1000 + 3, name: `${cls.subject} — Oraliq nazorat`, date: '5 mart', avgScore: Math.min(98, 78 + seed % 18), submissions: Math.min(cls.students, 25 + seed % 5) },
-    { sessionId: cls.id * 1000 + 4, name: `${cls.subject} — Mustaqil topshiriq`, date: '1 mart', avgScore: Math.min(98, 60 + seed % 30), submissions: Math.min(cls.students, 15 + seed % 7) },
-  ].slice(0, cls.quizzes > 4 ? 4 : Math.max(2, cls.quizzes));
-
-  return { students, quizzes };
-}
-
 function unwrapApiData<T>(payload: T | ApiEnvelope<T>): T {
   if (payload && typeof payload === 'object' && 'data' in payload) {
     return (payload as ApiEnvelope<T>).data;
@@ -163,7 +144,7 @@ function formatQuizDate(value: string | null | undefined) {
   if (!value) return 'Noma\'lum';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Noma\'lum';
-  return date.toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short' });
+  return formatUzDayMonth(date);
 }
 
 function initialsFromName(name: string) {
@@ -338,11 +319,9 @@ export function ClassDetailPage() {
     return ALL_CLASSES.find((c) => c.id === classId) ?? ALL_CLASSES[0] ?? { ...DEFAULT_CLASS_ITEM, id: classId };
   }, [classId]);
 
-  const initialDetails = useMemo(() => getClassDetails(initialClass), [initialClass]);
-
   const [cls, setCls] = useState<ClassItem>(initialClass);
-  const [students, setStudents] = useState<LeaderboardStudent[]>(initialDetails.students);
-  const [performanceStudents, setPerformanceStudents] = useState<LeaderboardStudent[]>(initialDetails.students);
+  const [students, setStudents] = useState<LeaderboardStudent[]>([]);
+  const [performanceStudents, setPerformanceStudents] = useState<LeaderboardStudent[]>([]);
   const [quizzes, setQuizzes] = useState<QuizCard[]>([]);
   const [sessionsPage, setSessionsPage] = useState(1);
   const [sessionsPages, setSessionsPages] = useState(1);
@@ -354,14 +333,14 @@ export function ClassDetailPage() {
 
   useEffect(() => {
     setCls(initialClass);
-    setStudents(initialDetails.students);
-    setPerformanceStudents(initialDetails.students);
+    setStudents([]);
+    setPerformanceStudents([]);
     setQuizzes([]);
     setSessionsPage(1);
     setSessionsPages(1);
     setStudentsPage(1);
     setStudentsPages(1);
-  }, [initialClass, initialDetails]);
+  }, [initialClass]);
 
   useEffect(() => {
     let isMounted = true;
@@ -402,13 +381,8 @@ export function ClassDetailPage() {
         }));
 
         setCls(mappedClass);
-        if (mappedStudents.length > 0) {
-          setStudents(mappedStudents);
-          setPerformanceStudents(mappedStudents);
-        } else {
-          setStudents(initialDetails.students);
-          setPerformanceStudents(initialDetails.students);
-        }
+        setStudents(mappedStudents);
+        setPerformanceStudents(mappedStudents);
         setQuizzes(mappedQuizzes);
         setSessionsPage(sessionsData.page ?? 1);
         setSessionsPages(sessionsData.pages ?? 1);
@@ -422,7 +396,7 @@ export function ClassDetailPage() {
     return () => {
       isMounted = false;
     };
-  }, [classId, initialClass, initialDetails]);
+  }, [classId, initialClass]);
 
   const loadMoreSessions = useCallback(async () => {
     if (loadingMoreSessions || sessionsPage >= sessionsPages) return;
@@ -548,7 +522,7 @@ export function ClassDetailPage() {
           onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = t.textSecondary; (e.currentTarget as HTMLElement).style.borderColor = t.border; }}
         >
           <ArrowLeft className="w-4 h-4" />
-          Sinflar ro'yxati
+          Guruhlar ro'yxati
         </button>
       </div>
 
@@ -646,7 +620,7 @@ export function ClassDetailPage() {
         <div className="lg:col-span-3 flex flex-col">
           <Card className="flex-1 flex flex-col">
             <div className="flex items-center justify-between mb-4">
-              <SectionTitle title="Leaderboard" subtitle="Top 3 o'quvchilar" />
+              <SectionTitle title="Reyting" subtitle="Top 3 o'quvchilar" />
               <button
                 onClick={() => navigate('/students')}
                 className="text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all"

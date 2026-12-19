@@ -15,16 +15,6 @@ interface StudentActivityChartProps {
   trendLabel?: string;
 }
 
-const defaultData = [
-  { day: 'Du', tests: 45, avg: 68, participants: 21 },
-  { day: 'Se', tests: 52, avg: 72, participants: 24 },
-  { day: 'Ch', tests: 38, avg: 65, participants: 17 },
-  { day: 'Pa', tests: 67, avg: 78, participants: 28 },
-  { day: 'Ju', tests: 58, avg: 74, participants: 25 },
-  { day: 'Sh', tests: 42, avg: 70, participants: 18 },
-  { day: 'Ya', tests: 35, avg: 61, participants: 15 },
-];
-
 const DAY_LABELS: Record<string, string> = {
   Du: 'Dushanba',
   Se: 'Seshanba',
@@ -39,14 +29,38 @@ const CHART_HEIGHT = 280;
 const gridLevels = [0, 25, 50, 75, 100]; // percentages
 
 export function StudentActivityChart({
-  data = defaultData,
-  trendPercent = 12,
+  data = [],
+  trendPercent = 0,
   trendLabel = 'bu hafta',
 }: StudentActivityChartProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(0);
   const { theme: t } = useTheme();
-  const chartData = data.length > 0 ? data : defaultData;
+  const chartData = data;
+
+  if (chartData.length === 0) {
+    return (
+      <div
+        className="p-4 sm:p-6 rounded-2xl"
+        style={{
+          background: t.bgCard,
+          border: `1px solid ${t.border}`,
+          boxShadow: t.shadowCard,
+        }}
+      >
+        <h3
+          className="text-base font-semibold"
+          style={{ color: t.textPrimary, letterSpacing: t.isDark ? 'normal' : '0.01em' }}
+        >
+          O'quvchilar faolligi
+        </h3>
+        <p className="text-sm mt-6 mb-6 text-center" style={{ color: t.textMuted }}>
+          Faollik ma'lumotlari mavjud emas
+        </p>
+      </div>
+    );
+  }
+
   const maxVal = Math.max(...chartData.flatMap((d) => [d.tests, d.participants]), 1);
   const peakItem = chartData.reduce((best, current) => (current.tests > best.tests ? current : best), chartData[0]);
   const avgWeeklyScore = chartData.reduce((sum, item) => sum + item.avg, 0) / chartData.length;

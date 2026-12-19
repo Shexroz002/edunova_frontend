@@ -136,7 +136,7 @@ export function QuickActions() {
           (e.currentTarget as HTMLElement).style.transform = 'translateY(0)';
         }}
       >
-        + Yangi sinf yaratish
+        + Yangi guruh yaratish
       </button>
     </div>
   );

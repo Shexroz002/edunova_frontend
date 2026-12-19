@@ -10,6 +10,7 @@ import { useTheme } from '../../components/ThemeContext';
 import { ALL_GROUPS } from './StudentGroupsPage';
 import type { GroupItem } from './StudentGroupsPage';
 import { getValidAccessToken, refreshStoredAuthToken } from '../../lib/auth.ts';
+import { formatDayMonth } from '../../lib/format';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
 
@@ -134,20 +135,28 @@ function subjectIconFromName(subject: string) {
     return 'calculator';
 }
 
+/**
+ * Guruhning urg'u rangi — mobil `group_models.dart` dagi `GroupColor`.
+ *
+ * Sxemada ular kichik harfda e'lon qilingan, lekin server katta harfda
+ * yuboradi (`BLUE`, `VIOLET`), shuning uchun o'qish katta-kichik harfni
+ * farqlamaydi. Web xaritasida `VIOLET` umuman yo'q edi va u guruhni rangsiz
+ * (indigo) qoldirardi; mobildagi kabi standart — ko'k.
+ */
 function colorFromApi(value: string | null) {
     const map: Record<string, string> = {
-        BLUE: '#3B82F6',
-        GREEN: '#22C55E',
-        YELLOW: '#F59E0B',
-        RED: '#EF4444',
-        PURPLE: '#8B5CF6',
-        PINK: '#EC4899',
-        ORANGE: '#F97316',
-        TEAL: '#14B8A6',
-        INDIGO: '#6366F1',
-        CYAN: '#0891B2',
+        purple: '#7C3AED',
+        blue: '#3B82F6',
+        violet: '#8B5CF6',
+        green: '#22C55E',
+        yellow: '#FBBF24',
+        red: '#EF4444',
+        pink: '#EC4899',
+        teal: '#14B8A6',
+        orange: '#F97316',
+        cyan: '#06B6D4',
     };
-    return value ? map[value] ?? '#6366F1' : '#6366F1';
+    return map[(value ?? '').trim().toLowerCase()] ?? '#3B82F6';
 }
 
 function formatRelativeActivity(value: string | null) {
@@ -171,7 +180,9 @@ function formatQuizDate(value: string | null | undefined) {
     if (!value) return "Noma'lum";
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "Noma'lum";
-    return date.toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short' });
+    // `uz-UZ` lokalining oy nomlari yo'q: bu yerda sana "11 M09" bo'lib
+    // chizilardi. Mobil `formatDayMonth` ni ishlatamiz.
+    return formatDayMonth(date);
 }
 
 function mapApiGroup(detail: GroupDetailApi, fallback: GroupItem): GroupItem {
@@ -565,7 +576,7 @@ export function StudentGroupDetailPage() {
                 <div className="lg:col-span-3 flex flex-col">
                     <Card className="flex-1 flex flex-col">
                         <div className="flex items-center justify-between mb-4">
-                            <SectionTitle title="Leaderboard" subtitle="Top 3 o'quvchilar" />
+                            <SectionTitle title="Reyting" subtitle="Top 3 o'quvchilar" />
                         </div>
 
                         {/* Podium Layout - Modern Design */}

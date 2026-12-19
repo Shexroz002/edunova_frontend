@@ -63,21 +63,28 @@ function unwrapApiData<T>(payload: T | ApiEnvelope<T>): T {
     return payload as T;
 }
 
+/**
+ * Guruhning urg'u rangi — mobil `group_models.dart` dagi `GroupColor`.
+ *
+ * Sxemada ular kichik harfda e'lon qilingan, lekin server katta harfda
+ * yuboradi (`BLUE`, `VIOLET`), shuning uchun o'qish katta-kichik harfni
+ * farqlamaydi. Web xaritasida `VIOLET` umuman yo'q edi va u guruhni rangsiz
+ * (indigo) qoldirardi; mobildagi kabi standart — ko'k.
+ */
 function colorFromApi(value: string | null) {
     const map: Record<string, string> = {
-        BLUE: '#3B82F6',
-        GREEN: '#22C55E',
-        YELLOW: '#F59E0B',
-        RED: '#EF4444',
-        PURPLE: '#8B5CF6',
-        PINK: '#EC4899',
-        ORANGE: '#F97316',
-        TEAL: '#14B8A6',
-        INDIGO: '#6366F1',
-        CYAN: '#0891B2',
+        purple: '#7C3AED',
+        blue: '#3B82F6',
+        violet: '#8B5CF6',
+        green: '#22C55E',
+        yellow: '#FBBF24',
+        red: '#EF4444',
+        pink: '#EC4899',
+        teal: '#14B8A6',
+        orange: '#F97316',
+        cyan: '#06B6D4',
     };
-
-    return value ? map[value] ?? '#6366F1' : '#6366F1';
+    return map[(value ?? '').trim().toLowerCase()] ?? '#3B82F6';
 }
 
 function subjectIconFromName(subject: string) {

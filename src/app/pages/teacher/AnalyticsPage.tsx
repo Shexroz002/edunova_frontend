@@ -421,7 +421,7 @@ function GroupPerformanceCard() {
 
   return (
     <Card>
-      <CardHeader title="Grupalar bo'yicha natijalar" subtitle="Guruhlar reytingi va statistikasi" icon={Users} />
+      <CardHeader title="Guruhlar bo'yicha natijalar" subtitle="Guruhlar reytingi va statistikasi" icon={Users} />
 
       <div
         ref={scrollRef}
@@ -1208,7 +1208,7 @@ export function AnalyticsPage() {
           </h1>
         </div>
         <p className="text-xs sm:text-sm mt-1 ml-12" style={{ color: t.textMuted }}>
-          Sinf natijalarini kuzating va o'quv zaifliklarini aniqlang.
+          Guruh natijalarini kuzating va o'quv zaifliklarini aniqlang.
         </p>
       </div>
 

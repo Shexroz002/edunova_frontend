@@ -229,7 +229,7 @@ export async function fetchTeacherGroups() {
   });
 
   if (!response.ok) {
-    throw new Error(`Grupalarni olishda xatolik: ${response.status}`);
+    throw new Error(`Guruhlarni olishda xatolik: ${response.status}`);
   }
 
   const data: ClassesApiResponse = await response.json();
@@ -386,10 +386,10 @@ function EditStep1({
 
   return (
     <div className="space-y-5">
-      {/* Grupa nomi */}
+      {/* Guruh nomi */}
       <div>
         <label className="block text-xs font-semibold mb-1.5" style={{ color: t.textSecondary }}>
-          Grupa nomi <span style={{ color: '#EF4444' }}>*</span>
+          Guruh nomi <span style={{ color: '#EF4444' }}>*</span>
         </label>
         <input
           ref={nameRef}
@@ -659,7 +659,7 @@ function EditStep2({
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value.slice(0, 200))}
-          placeholder="Grupa haqida qisqacha ma'lumot..."
+          placeholder="Guruh haqida qisqacha ma'lumot..."
           rows={4}
           className="w-full px-3.5 py-3 rounded-xl text-sm focus:outline-none transition-all resize-none"
           style={{ background: t.bgInner, border: `1.5px solid ${t.border}`, color: t.textPrimary, lineHeight: 1.6 }}
@@ -769,7 +769,7 @@ function EditStep3({
       <div className="flex items-center justify-between">
         <div>
           <p className="text-xs font-semibold" style={{ color: t.textSecondary }}>
-            Grupaga a'zolarni qo'shing
+            Guruhga a'zolarni qo'shing
           </p>
           <p className="text-xs mt-0.5" style={{ color: t.textMuted }}>
             {loading ? "Yuklanmoqda..." : `${students.length} ta o'quvchi mavjud`}
@@ -922,7 +922,7 @@ function EditStep3({
   );
 }
 
-// ── Edit Grupa Modal ───────────────────────────────────────────────────────────
+// ── Edit Guruh Modal ───────────────────────────────────────────────────────────
 interface EditClassModalProps {
   open: boolean;
   cls: ClassItem;
@@ -968,7 +968,7 @@ function EditClassModal({ open, cls, onClose, onSave }: EditClassModalProps) {
 
   function handleNext() {
     if (step === 1) {
-      if (!name.trim()) { setNameError('Grupa nomi kiritilmadi'); return; }
+      if (!name.trim()) { setNameError('Guruh nomi kiritilmadi'); return; }
       setNameError('');
       setStep(2);
     } else {
@@ -997,8 +997,8 @@ function EditClassModal({ open, cls, onClose, onSave }: EditClassModalProps) {
   if (!open) return null;
 
   const stepTitles = [
-    { title: "Asosiy ma'lumotlarni tahrirlash", sub: 'Grupa nomi, fan va rangini o\'zgartiring' },
-    { title: 'Tavsif va muqova rasm', sub: 'Grupaning tavsifi va qopqog\'ini tahrirlang' },
+    { title: "Asosiy ma'lumotlarni tahrirlash", sub: 'Guruh nomi, fan va rangini o\'zgartiring' },
+    { title: 'Tavsif va muqova rasm', sub: 'Guruhning tavsifi va qopqog\'ini tahrirlang' },
   ];
 
   return (
@@ -1034,7 +1034,7 @@ function EditClassModal({ open, cls, onClose, onSave }: EditClassModalProps) {
             </div>
             <div>
               <h2 className="text-sm font-bold" style={{ color: t.textPrimary }}>
-                Grupani tahrirlash
+                Guruhni tahrirlash
               </h2>
               <p className="text-xs" style={{ color: t.textMuted }}>
                 {name || cls.name}
@@ -1153,7 +1153,7 @@ function EditClassModal({ open, cls, onClose, onSave }: EditClassModalProps) {
   );
 }
 
-// ── Create Grupa Modal ─────────────────────────────────────────────────────────
+// ── Create Guruh Modal ─────────────────────────────────────────────────────────
 interface CreateClassModalProps {
   open: boolean;
   onClose: () => void;
@@ -1682,7 +1682,7 @@ export function ClassesPage() {
         if (isMounted) {
           setClasses([]);
           setTotal(0);
-          setError(err instanceof Error ? err.message : "Grupalarni yuklab bo'lmadi");
+          setError(err instanceof Error ? err.message : "Guruhlarni yuklab bo'lmadi");
         }
       } finally {
         if (isMounted) {
@@ -1736,7 +1736,7 @@ export function ClassesPage() {
 
       {/* ── Page header ── */}
       <div className="mb-5 sm:mb-6">
-        <h1 className="text-xl sm:text-2xl font-bold" style={{ color: t.textPrimary }}>Grupalar</h1>
+        <h1 className="text-xl sm:text-2xl font-bold" style={{ color: t.textPrimary }}>Guruhlar</h1>
         <p className="text-xs sm:text-sm mt-1" style={{ color: t.textMuted }}>Barcha grupalarni boshqaring va kuzating</p>
       </div>
 
@@ -1745,7 +1745,7 @@ export function ClassesPage() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: t.textMuted }} />
           <input
-            type="text" placeholder="Grupalarni qidiring..." value={search}
+            type="text" placeholder="Guruhlarni qidiring..." value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 rounded-xl text-sm focus:outline-none transition-all"
             style={{ background: t.bgCard, border: `1px solid ${t.border}`, color: t.textPrimary, height: '40px', boxShadow: t.shadowCard }}
@@ -1766,7 +1766,7 @@ export function ClassesPage() {
           onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; (e.currentTarget as HTMLElement).style.boxShadow = t.isDark ? '0 4px 16px rgba(99,102,241,0.3)' : '0 3px 12px rgba(99,102,241,0.22)'; }}
         >
           <Plus className="w-4 h-4" />
-          <span>Grupa yaratish</span>
+          <span>Guruh yaratish</span>
         </button>
       </div>
 
@@ -1799,7 +1799,7 @@ export function ClassesPage() {
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style={{ background: t.bgInner, border: `1px solid ${t.border}` }}>
             <div className="w-7 h-7 rounded-full border-2 border-current border-t-transparent animate-spin" style={{ color: '#6366F1' }} />
           </div>
-          <p className="text-sm font-semibold mb-1" style={{ color: t.textPrimary }}>Grupalar yuklanmoqda</p>
+          <p className="text-sm font-semibold mb-1" style={{ color: t.textPrimary }}>Guruhlar yuklanmoqda</p>
           <p className="text-xs" style={{ color: t.textMuted }}>Ro'yxat backenddan olinmoqda</p>
         </div>
       ) : error ? (
@@ -1810,7 +1810,7 @@ export function ClassesPage() {
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}>
             <AlertCircle className="w-8 h-8" style={{ color: '#EF4444' }} />
           </div>
-          <p className="text-sm font-semibold mb-1" style={{ color: t.textPrimary }}>Grupalarni yuklab bo'lmadi</p>
+          <p className="text-sm font-semibold mb-1" style={{ color: t.textPrimary }}>Guruhlarni yuklab bo'lmadi</p>
           <p className="text-xs" style={{ color: t.textMuted }}>{error}</p>
         </div>
       ) : filtered.length === 0 ? (
@@ -1821,7 +1821,7 @@ export function ClassesPage() {
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style={{ background: t.bgInner, border: `1px solid ${t.border}` }}>
             <BookOpen className="w-8 h-8" style={{ color: t.textMuted }} />
           </div>
-          <p className="text-sm font-semibold mb-1" style={{ color: t.textPrimary }}>Grupalar topilmadi</p>
+          <p className="text-sm font-semibold mb-1" style={{ color: t.textPrimary }}>Guruhlar topilmadi</p>
           <p className="text-xs" style={{ color: t.textMuted }}>Qidiruv yoki filtr shartlarini o'zgartiring</p>
         </div>
       ) : (

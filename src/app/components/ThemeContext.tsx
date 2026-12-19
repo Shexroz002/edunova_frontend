@@ -148,6 +148,37 @@ function getDefaultIsDark(role: AppUserRole) {
   return true;
 }
 
+/**
+ * Tanlangan mavzu — mobil `ThemeModeController` dagi kabi `theme_mode`
+ * kalitida saqlanadi (standart: qorong'i).
+ *
+ * Har marshrut o'z `ThemeProvider` ini yaratadi, shuning uchun saqlanmasa
+ * mavzu har o'tishda standartga qaytardi. O'qituvchi sahifalari o'zgarmaydi:
+ * ularda mavzu hech qachon saqlanmaydi va avvalgidek rolga qarab tanlanadi.
+ */
+const THEME_KEY = 'theme_mode';
+
+function readStoredIsDark(role: AppUserRole): boolean {
+  if (role === 'teacher') return getDefaultIsDark(role);
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light') return false;
+    if (saved === 'dark') return true;
+  } catch {
+    // Xotira yopiq — standart bilan davom etamiz.
+  }
+  return getDefaultIsDark(role);
+}
+
+function storeIsDark(role: AppUserRole, isDark: boolean) {
+  if (role === 'teacher') return;
+  try {
+    localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+  } catch {
+    // Saqlanmasa ham joriy sahifada mavzu ishlaydi.
+  }
+}
+
 export function ThemeProvider({
   children,
   defaultRole,
@@ -155,9 +186,13 @@ export function ThemeProvider({
   children: ReactNode;
   defaultRole?: AppUserRole;
 }) {
-  const [isDark, setIsDark] = useState(() => getDefaultIsDark(defaultRole ?? getStoredUserRole()));
+  const role = defaultRole ?? getStoredUserRole();
+  const [isDark, setIsDark] = useState(() => readStoredIsDark(role));
   const theme = isDark ? darkTheme : lightTheme;
-  const toggleTheme = () => setIsDark((prev) => !prev);
+  const toggleTheme = () => setIsDark((prev) => {
+    storeIsDark(role, !prev);
+    return !prev;
+  });
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme }}>
       {children}

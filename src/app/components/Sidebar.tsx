@@ -5,27 +5,24 @@ import {
   FileText,
   Video,
   BarChart3,
-  PieChart,
   Trophy,
   Settings,
   LogOut,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { useTheme } from './ThemeContext';
-import { clearStoredAuthSession, getValidAccessToken, refreshStoredAuthToken } from '../lib/auth.ts';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
+import { clearStoredAuthSession } from '../lib/auth.ts';
+import { clearCurrentUserCache, toDisplayProfile, useCurrentUser } from '../lib/currentUser';
 
 const navigationItems = [
   { name: 'Bosh sahifa', icon: LayoutDashboard, path: '/' },
   { name: "O'quvchilar", icon: Users, path: '/students' },
-  { name: 'Sinflar', icon: BookOpen, path: '/classes' },
+  { name: 'Guruhlar', icon: BookOpen, path: '/classes' },
   { name: 'Testlar', icon: FileText, path: '/quizzes' },
-  { name: 'Sessions', icon: Video, path: '/live' },
+  { name: 'Sessionlar', icon: Video, path: '/live' },
   { name: 'Tahlil', icon: BarChart3, path: '/analytics' },
-  // { name: "O'quvchi tahlili", icon: PieChart,         path: '/student-analytics'  },
   { name: 'Reyting', icon: Trophy, path: '/leaderboard' },
   { name: 'Sozlamalar', icon: Settings, path: '/settings' },
 ];
@@ -35,108 +32,27 @@ interface SidebarProps {
   onClose: () => void;
 }
 
-interface MeResponse {
-  id: number;
-  username: string;
-  first_name: string;
-  last_name: string;
-  role: string | null;
-  profile_image: string | null;
-}
-
-interface SidebarProfile {
-  fullName: string;
-  roleLabel: string;
-  profileImage: string | null;
-}
-
-async function fetchWithAuthRetry(url: string, init: RequestInit = {}) {
-  let token = await getValidAccessToken();
-  if (!token) {
-    throw new Error("Tizimga qayta kiring");
-  }
-
-  const makeRequest = (accessToken: string) => fetch(url, {
-    ...init,
-    headers: {
-      accept: 'application/json',
-      ...(init.headers ?? {}),
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  let response = await makeRequest(token);
-
-  if (response.status === 401) {
-    const refreshed = await refreshStoredAuthToken();
-    token = refreshed?.access_token ?? null;
-    if (!token) {
-      throw new Error("Sessiya tugagan. Qayta kiring");
-    }
-    response = await makeRequest(token);
-  }
-
-  return response;
-}
-
 function SidebarContent({ onClose, isMobile }: { onClose: () => void; isMobile?: boolean }) {
   const { theme: t } = useTheme();
   const navigate = useNavigate();
-  const [profile, setProfile] = useState<SidebarProfile>({
-    fullName: 'Ustoz',
-    roleLabel: "O'qituvchi",
-    profileImage: null,
-  });
+  const { user } = useCurrentUser();
+  // Yuklanmaguncha `null` — o'rniga skelet ko'rsatiladi.
+  const profile = user ? toDisplayProfile(user) : null;
 
   const handleLogout = () => {
     clearStoredAuthSession();
+    clearCurrentUserCache();
     onClose();
     navigate('/login', { replace: true });
   };
 
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadProfile() {
-      try {
-        const response = await fetchWithAuthRetry(`${API_BASE_URL}/api/v1/auth/me/`, {
-          method: 'GET',
-        });
-
-        if (!response.ok) {
-          throw new Error(`Profilni olishda xatolik: ${response.status}`);
-        }
-
-        const data: MeResponse = await response.json();
-        if (!isMounted) return;
-
-        const firstName = data.first_name?.trim() ?? '';
-        const lastName = data.last_name?.trim() ?? '';
-        const fullName = `${firstName} ${lastName}`.trim() || data.username || 'Ustoz';
-
-        setProfile({
-          fullName,
-          roleLabel: data.role === 'teacher' ? "O'qituvchi" : 'Foydalanuvchi',
-          profileImage: data.profile_image ?? null,
-        });
-      } catch {
-        if (!isMounted) return;
-      }
-    }
-
-    loadProfile();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   const profileInitials = useMemo(() => {
-    const parts = profile.fullName.trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return 'U';
+    const parts = (profile?.fullName ?? '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '';
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
-  }, [profile.fullName]);
+  }, [profile?.fullName]);
 
   return (
     <aside className="w-64 h-full flex flex-col" style={{ background: t.bgCard }}>
@@ -240,7 +156,7 @@ function SidebarContent({ onClose, isMobile }: { onClose: () => void; isMobile?:
         style={{ background: t.bgInner, border: `1px solid ${t.border}` }}
       >
         <div className="flex items-center gap-3">
-          {profile.profileImage ? (
+          {profile?.profileImage ? (
             <img
               src={profile.profileImage}
               alt={profile.fullName}
@@ -251,18 +167,25 @@ function SidebarContent({ onClose, isMobile }: { onClose: () => void; isMobile?:
             <div
               className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
               style={{
-                background: t.accentMuted,
+                background: profile ? t.accentMuted : t.bgCard,
                 color: t.accent,
-                border: '2px solid #6366F1',
+                border: `2px solid ${profile ? '#6366F1' : t.border}`,
               }}
             >
               {profileInitials}
             </div>
           )}
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold truncate" style={{ color: t.textPrimary }}>{profile.fullName}</p>
-            <p className="text-xs truncate" style={{ color: t.textSecondary }}>{profile.roleLabel}</p>
-          </div>
+          {profile ? (
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold truncate" style={{ color: t.textPrimary }}>{profile.fullName}</p>
+              <p className="text-xs truncate" style={{ color: t.textSecondary }}>{profile.roleLabel}</p>
+            </div>
+          ) : (
+            <div className="flex-1 min-w-0 space-y-1.5">
+              <div className="h-3 w-28 rounded animate-pulse" style={{ background: t.bgCard }} />
+              <div className="h-2.5 w-16 rounded animate-pulse" style={{ background: t.bgCard }} />
+            </div>
+          )}
         </div>
         <button
           type="button"

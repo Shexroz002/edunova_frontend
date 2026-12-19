@@ -27,6 +27,7 @@ import {
   X,
   UserPlus,
 } from 'lucide-react';
+import { fetchCurrentUser, type CurrentUser } from '../../lib/currentUser';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
 const STUDENT_QUIZ_PAGE_SIZE = 50;
@@ -57,28 +58,6 @@ interface StudentSubjectCard {
   colorMuted: string;
   colorBorder: string;
   glow: string;
-}
-
-interface UserMeResponse {
-  id: number | null;
-  username: string | null;
-  first_name: string | null;
-  last_name: string | null;
-  role: string | null;
-  profile_image: string | null;
-  email: string | null;
-  phone_number: string | null;
-  school_name: string | null;
-  education_level: string | null;
-  subjects: Array<{
-    id: number | null;
-    subject: {
-      id: number | null;
-      name: string | null;
-      type: string | null;
-      icon: string | null;
-    } | null;
-  }> | null;
 }
 
 interface StudentBannerProfile {
@@ -289,7 +268,7 @@ function getAnimatedNotificationType(payload: RealtimeNotificationEvent): Animat
   return null;
 }
 
-function mapStudentBannerProfile(data: UserMeResponse): StudentBannerProfile {
+function mapStudentBannerProfile(data: CurrentUser): StudentBannerProfile {
   const fullName = `${normalizeText(data.first_name)} ${normalizeText(data.last_name)}`.trim()
     || normalizeText(data.username, "O'quvchi");
 
@@ -344,15 +323,7 @@ async function fetchStudentSubjectsAnalytics() {
   return response.json() as Promise<StudentSubjectAnalyticsApi[]>;
 }
 
-async function fetchMe() {
-  const response = await fetchWithAuthRetry(`${API_BASE_URL}/api/v1/auth/me/`, { method: 'GET' });
-
-  if (!response.ok) {
-    throw new Error(`Foydalanuvchi ma'lumoti olinmadi: ${response.status}`);
-  }
-
-  return response.json() as Promise<UserMeResponse>;
-}
+const fetchMe = () => fetchCurrentUser();
 
 function getStartTestSubjectIcon(subject: string | null | undefined) {
   const normalized = normalizeText(subject).toLowerCase();

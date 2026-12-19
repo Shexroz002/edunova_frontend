@@ -1,101 +1,30 @@
 import { useEffect, useState } from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useNavigate } from 'react-router';
 import { Sidebar } from '../components/Sidebar';
 import { TopNavigation } from '../components/TopNavigation';
 import { useTheme } from '../components/ThemeContext';
-import { getValidAccessToken, refreshStoredAuthToken } from '../lib/auth';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
-
-interface MeResponse {
-  id: number;
-  username: string;
-  first_name: string;
-  last_name: string;
-  role: string | null;
-  profile_image: string | null;
-}
-
-interface HeaderProfile {
-  fullName: string;
-  roleLabel: string;
-  profileImage: string | null;
-}
-
-async function fetchWithAuthRetry(url: string, init: RequestInit = {}) {
-  let token = await getValidAccessToken();
-  if (!token) {
-    throw new Error("Tizimga qayta kiring");
-  }
-
-  const makeRequest = (accessToken: string) => fetch(url, {
-    ...init,
-    headers: {
-      accept: 'application/json',
-      ...(init.headers ?? {}),
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  let response = await makeRequest(token);
-
-  if (response.status === 401) {
-    const refreshed = await refreshStoredAuthToken();
-    token = refreshed?.access_token ?? null;
-    if (!token) {
-      throw new Error("Sessiya tugagan. Qayta kiring");
-    }
-    response = await makeRequest(token);
-  }
-
-  return response;
-}
+import { getStoredAuthSession } from '../lib/auth';
+import { toDisplayProfile, useCurrentUser } from '../lib/currentUser';
 
 export function DashboardLayout() {
   const { theme: t } = useTheme();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [profile, setProfile] = useState<HeaderProfile>({
-    fullName: 'Anna Smirnova',
-    roleLabel: "Matematika o'qituvchisi",
-    profileImage: null,
-  });
+  const { user, error } = useCurrentUser();
+
+  // Profil yuklanmaguncha soxta ism ko'rsatmaymiz — `null` skelet chiqaradi.
+  const profile = user ? toDisplayProfile(user) : null;
 
   useEffect(() => {
-    let isMounted = true;
+    if (!error) return;
 
-    async function loadProfile() {
-      try {
-        const response = await fetchWithAuthRetry(`${API_BASE_URL}/api/v1/auth/me/`, {
-          method: 'GET',
-        });
-
-        if (!response.ok) {
-          throw new Error(`Profilni olishda xatolik: ${response.status}`);
-        }
-
-        const data: MeResponse = await response.json();
-        if (!isMounted) return;
-
-        const firstName = data.first_name?.trim() ?? '';
-        const lastName = data.last_name?.trim() ?? '';
-        const fullName = `${firstName} ${lastName}`.trim() || data.username || 'Ustoz';
-
-        setProfile({
-          fullName,
-          roleLabel: data.role === 'teacher' ? "O'qituvchi" : 'Foydalanuvchi',
-          profileImage: data.profile_image ?? null,
-        });
-      } catch {
-        if (!isMounted) return;
-      }
+    // Token yangilash muvaffaqiyatsiz bo'lsa sessiya tozalangan bo'ladi —
+    // bunday holatda foydalanuvchini kirish sahifasiga qaytaramiz.
+    // Server xatosi (5xx) bo'lsa sessiya joyida, shunchaki xabar ko'rsatamiz.
+    if (!getStoredAuthSession()?.access_token) {
+      navigate('/login', { replace: true });
     }
-
-    loadProfile();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  }, [error, navigate]);
 
   return (
     <div
@@ -109,6 +38,18 @@ export function DashboardLayout() {
           onMenuClick={() => setMenuOpen(true)}
           profile={profile}
         />
+        {error && (
+          <div
+            className="mx-4 lg:mx-7 mt-4 rounded-xl px-4 py-3 text-sm"
+            style={{
+              background: 'rgba(239,68,68,0.08)',
+              border: '1px solid rgba(239,68,68,0.25)',
+              color: '#EF4444',
+            }}
+          >
+            {error}
+          </div>
+        )}
         <main className="flex-1 p-4 lg:p-7 overflow-auto">
           <Outlet />
         </main>

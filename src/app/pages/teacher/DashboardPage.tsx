@@ -6,9 +6,18 @@ import { useTheme } from '../../components/ThemeContext';
 import { getValidAccessToken, refreshStoredAuthToken } from '../../lib/auth';
 import { CreateSessionModal } from './LivePage';
 import { CreateQuizModal } from './QuizzesPage';
-import { Users, ClipboardCheck, BarChart3, Activity, Flame, BookOpen, Plus, Link2, ChevronRight } from 'lucide-react';
+import { Users, ClipboardCheck, BarChart3, Activity, BookOpen, Plus, Link2, ChevronRight } from 'lucide-react';
+import { formatUzWeekdayDate } from '../../lib/date';
+import { fetchCurrentUser } from '../../lib/currentUser';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
+
+function greetingForHour(hour: number) {
+  if (hour < 6) return 'Xayrli tun';
+  if (hour < 12) return 'Xayrli tong';
+  if (hour < 18) return 'Xayrli kun';
+  return 'Xayrli kech';
+}
 
 interface MeResponse {
   id: number;
@@ -100,43 +109,35 @@ function buildDashboardProfile(data: MeResponse): DashboardProfile {
 
 const defaultStatsCards: StatisticCardsResponse = {
   total_students: {
-    value: 42,
-    change_percent: 8,
+    value: 0,
+    change_percent: 0,
     trend: 'up',
     label: "Jami o'quvchilar",
   },
   completed_tests_this_week: {
-    value: 67,
-    change_percent: 12,
+    value: 0,
+    change_percent: 0,
     trend: 'up',
     label: 'Bu hafta yakunlangan testlar',
   },
   average_score_this_week: {
-    value: 71,
-    change_percent: 3,
-    trend: 'down',
+    value: 0,
+    change_percent: 0,
+    trend: 'up',
     label: "O'rtacha ball",
   },
   active_students_this_week: {
-    value: 19,
-    change_percent: 5,
+    value: 0,
+    change_percent: 0,
     trend: 'up',
     label: "Faol o'quvchilar",
   },
 };
 
 const defaultActivityChart: ActivityChartResponse = {
-  trend_percent: 12,
+  trend_percent: 0,
   trend_label: 'bu hafta',
-  items: [
-    { day_key: 'Du', date: '2026-04-06', submitted_tests: 45, average_score: 68, participated_students: 0 },
-    { day_key: 'Se', date: '2026-04-07', submitted_tests: 52, average_score: 72, participated_students: 0 },
-    { day_key: 'Ch', date: '2026-04-08', submitted_tests: 38, average_score: 65, participated_students: 0 },
-    { day_key: 'Pa', date: '2026-04-09', submitted_tests: 67, average_score: 78, participated_students: 0 },
-    { day_key: 'Ju', date: '2026-04-10', submitted_tests: 58, average_score: 74, participated_students: 0 },
-    { day_key: 'Sh', date: '2026-04-11', submitted_tests: 42, average_score: 70, participated_students: 0 },
-    { day_key: 'Ya', date: '2026-04-12', submitted_tests: 35, average_score: 61, participated_students: 0 },
-  ],
+  items: [],
 };
 
 interface ActionCardProps {
@@ -215,21 +216,14 @@ export function DashboardPage() {
   });
   const [statsCards, setStatsCards] = useState<StatisticCardsResponse>(defaultStatsCards);
   const [activityChart, setActivityChart] = useState<ActivityChartResponse>(defaultActivityChart);
+  const [statsError, setStatsError] = useState('');
 
   useEffect(() => {
     let isMounted = true;
 
     async function loadProfile() {
       try {
-        const response = await fetchWithAuthRetry(`${API_BASE_URL}/api/v1/auth/me/`, {
-          method: 'GET',
-        });
-
-        if (!response.ok) {
-          throw new Error(`Profilni olishda xatolik: ${response.status}`);
-        }
-
-        const data: MeResponse = await response.json();
+        const data = await fetchCurrentUser();
         if (!isMounted) return;
 
         setProfile(buildDashboardProfile(data));
@@ -276,8 +270,10 @@ export function DashboardPage() {
 
         setStatsCards(cardsData);
         setActivityChart(activityData);
-      } catch {
+        setStatsError('');
+      } catch (err) {
         if (!isMounted) return;
+        setStatsError(err instanceof Error ? err.message : 'Statistikani yuklab bo\u2018lmadi');
       }
     }
 
@@ -287,6 +283,12 @@ export function DashboardPage() {
       isMounted = false;
     };
   }, []);
+
+  const now = new Date();
+  const greeting = greetingForHour(now.getHours());
+  const todayLabel = formatUzWeekdayDate(now);
+  const averageScore = statsCards.average_score_this_week.value;
+  const activeStudents = statsCards.active_students_this_week.value;
 
   const chartItems: StudentActivityChartItem[] = activityChart.items.map((item) => ({
     day: item.day_key,
@@ -331,7 +333,7 @@ export function DashboardPage() {
                     <h2 className="text-lg sm:text-xl font-bold text-white">Xush kelibsiz, {profile.firstName}! 👋</h2>
                     <p className="text-white/80 text-sm mt-1">
                       O'quvchilaringizning o'rtacha rivojlanishi{' '}
-                      <span className="font-bold text-white bg-white/20 px-2 py-0.5 rounded-lg">73%</span>
+                      <span className="font-bold text-white bg-white/20 px-2 py-0.5 rounded-lg">{averageScore}%</span>
                     </p>
                     <p className="text-white/60 text-xs mt-1.5 hidden sm:block">
                       O'quvchilaringizni rivojlantiring va o'qituvchi reytingingizni oshiring!
@@ -341,18 +343,10 @@ export function DashboardPage() {
                 <div className="flex items-center gap-2 sm:gap-3 mt-4 flex-wrap">
                   <div className="flex items-center gap-2 px-3 py-2 rounded-xl"
                        style={{ background: 'rgba(255,255,255,0.12)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.15)' }}>
-                    <Flame className="w-4 h-4 text-orange-300" />
-                    <div>
-                      <p className="text-xs text-white/60">Ketma-ketlik</p>
-                      <p className="text-sm font-bold text-white">12 kun</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl"
-                       style={{ background: 'rgba(255,255,255,0.12)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.15)' }}>
                     <Users className="w-4 h-4 text-blue-300" />
                     <div>
-                      <p className="text-xs text-white/60">Onlayn o'quvchilar</p>
-                      <p className="text-sm font-bold text-white">8 faol</p>
+                      <p className="text-xs text-white/60">Bu hafta faol o'quvchilar</p>
+                      <p className="text-sm font-bold text-white">{activeStudents}</p>
                     </div>
                   </div>
                 </div>
@@ -389,40 +383,45 @@ export function DashboardPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h2 className="text-lg sm:text-xl font-bold" style={{ color: t.textPrimary }}>
-                      Xayrli tong, {profile.firstName}
+                      {greeting}, {profile.firstName}
                     </h2>
                     <p className="text-sm mt-0.5" style={{ color: t.textSecondary }}>
                       O'quvchilaringizning o'rtacha rivojlanishi{' '}
                       <span className="font-bold px-1.5 py-0.5 rounded-md"
                             style={{ color: '#6366F1', background: 'rgba(99,102,241,0.08)' }}>
-                    73%
+                    {averageScore}%
                   </span>{' '}
                       bu hafta.
                     </p>
                     <p className="text-xs mt-1.5" style={{ color: t.textMuted }}>
-                      Dushanba, 16 mart, 2026 · {profile.roleLabel}
+                      {todayLabel} · {profile.roleLabel}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 sm:gap-3 mt-3 sm:mt-4 flex-wrap">
                   <div className="flex items-center gap-2 px-3 py-2 rounded-xl"
-                       style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)' }}>
-                    <Flame className="w-4 h-4" style={{ color: '#F59E0B' }} strokeWidth={1.75} />
-                    <div>
-                      <p className="text-xs" style={{ color: t.textMuted }}>Dars ketma-ketligi</p>
-                      <p className="text-sm font-bold" style={{ color: t.textPrimary }}>12 kun</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl"
                        style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)' }}>
                     <Users className="w-4 h-4" style={{ color: '#22C55E' }} strokeWidth={1.75} />
                     <div>
-                      <p className="text-xs" style={{ color: t.textMuted }}>Onlayn o'quvchilar</p>
-                      <p className="text-sm font-bold" style={{ color: t.textPrimary }}>8 faol</p>
+                      <p className="text-xs" style={{ color: t.textMuted }}>Bu hafta faol o'quvchilar</p>
+                      <p className="text-sm font-bold" style={{ color: t.textPrimary }}>{activeStudents}</p>
                     </div>
                   </div>
                 </div>
               </div>
+            </div>
+        )}
+
+        {statsError && (
+            <div
+                className="rounded-xl px-4 py-3 mb-4 text-sm"
+                style={{
+                  background: 'rgba(239,68,68,0.08)',
+                  border: '1px solid rgba(239,68,68,0.25)',
+                  color: '#EF4444',
+                }}
+            >
+              {statsError}
             </div>
         )}
 

@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu.tsx';
+import { formatUzNumericDate } from '../../lib/date';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
 const PAGE_SIZE = 6;
@@ -85,7 +86,7 @@ function formatLastActivity(value: string | null) {
   if (hours < 24) return `${hours} soat oldin`;
   if (days === 1) return 'Kecha';
   if (days < 7) return `${days} kun oldin`;
-  return date.toLocaleDateString('uz-UZ');
+  return formatUzNumericDate(date);
 }
 
 function mapStudent(item: LeaderboardApiItem): LeaderboardStudent {
@@ -664,7 +665,7 @@ export function LeaderboardPage() {
             borderBottom: `1px solid ${t.border}`,
             background: t.isDark ? 'rgba(255,255,255,0.03)' : 'rgba(148,163,184,0.08)',
           }}>
-          {['#', "O'quvchi", 'Grupa', 'Ball', 'Test', 'Streak', 'Faollik'].map((h, i) => (
+          {['#', "O'quvchi", 'Guruh', 'Ball', 'Test', 'Streak', 'Faollik'].map((h, i) => (
             <div key={i}
               className={`text-xs font-semibold uppercase tracking-wider ${i === 0 ? 'col-span-1' :
                 i === 1 ? 'col-span-4' :

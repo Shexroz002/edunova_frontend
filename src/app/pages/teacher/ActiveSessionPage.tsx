@@ -464,7 +464,8 @@ export function ActiveSessionPage() {
         const token = await getValidAccessToken();
         if (!token || !active) return;
 
-        const apiUrl = new URL(API_BASE_URL);
+        // Baza bo'sh (nisbiy) bo'lsa joriy originga tayanamiz; to'liq manzil berilgan bo'lsa o'zi ustun.
+        const apiUrl = new URL(API_BASE_URL, window.location.origin);
         const socketProtocol = apiUrl.protocol === 'https:' ? 'wss:' : 'ws:';
         const wsUrl = `${socketProtocol}//${apiUrl.host}/ws/quiz-sessions/${sessionId}?token=${encodeURIComponent(token)}`;
 

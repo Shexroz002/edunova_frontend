@@ -1,311 +1,311 @@
-import {Outlet, NavLink, useNavigate} from 'react-router';
+import { NavLink, Outlet, useNavigate } from 'react-router';
 import {
-    LayoutDashboard,
-    FileText,
-    Users,
-    BarChart3,
-    User,
-    Bell,
-    Sun,
-    Moon,
-    Zap,
-    GraduationCap,
-    MessageCircle,
+  BarChart3,
+  Bell,
+  BookOpen,
+  LayoutDashboard,
+  Moon,
+  Search,
+  Sun,
+  User,
+  Users,
 } from 'lucide-react';
-import {useTheme} from '../components/ThemeContext';
+import { useTheme } from '../components/ThemeContext';
+import { toDisplayProfile, useCurrentUser } from '../lib/currentUser';
+import { avatarHue } from '../lib/registon';
+import { useUnreadCount } from '../lib/useUnreadCount';
 
-const studentNavItems = [
-    {name: 'Bosh sahifa', icon: LayoutDashboard, path: '/student'},
-    {name: 'Guruhlar', icon: GraduationCap, path: '/student/group'},
-    {name: 'Chat', icon: MessageCircle, path: '/student/chat'},
-    {name: "Do'stlar", icon: Users, path: '/student/friends'},
-    {name: 'Statistika', icon: BarChart3, path: '/student/statistics'},
-    {name: 'Profil', icon: User, path: '/student/profile'},
-];
+/**
+ * O'quvchi qobig'i — Registon dizayni.
+ *
+ * Tablar mobil `student_shell.dart` dagi `_destinations` bilan bir xil va
+ * o'sha tartibda: Asosiy, Testlar, Statistika, Profil. Guruhlar, Do'stlar va
+ * Suhbatlar tab emas — ular to'liq ekran sahifalari; Do'stlar har qanday tab
+ * sahifasining header tugmasidan ochiladi.
+ *
+ * Web uchun moslashtirish (brief 3-qoidasi): telefon o'lchamida mobil kabi
+ * pastki panel, 768–1199 da ikonkali rail, 1200 dan keng ekranda yozuvli
+ * sidebar.
+ */
 
-// ── Desktop Sidebar ──────────────────────────────────────────────────────────
-function Sidebar() {
-    const {theme: t, toggleTheme} = useTheme();
-    return (
-        <aside className="w-64 h-full flex flex-col" style={{background: t.bgCard}}>
-            {/* Logo */}
-            <div className="px-6 py-7 flex items-center gap-2.5">
-                <div
-                    className="w-8 h-8 rounded-lg flex items-center justify-center"
-                    style={{
-                        background: t.isDark
-                            ? 'linear-gradient(135deg, #7C3AED, #6366F1)'
-                            : 'linear-gradient(135deg, #6366F1, #4F46E5)',
-                    }}
-                >
-                    <Zap className="w-4 h-4 text-white"/>
-                </div>
-                <h1 className="text-lg font-bold tracking-tight" style={{color: t.textPrimary}}>
-                    EduNova
-                </h1>
-            </div>
+const NAV_ITEMS = [
+  { label: 'Bosh sahifa', short: 'Asosiy', icon: LayoutDashboard, path: '/student', end: true },
+  { label: 'Testlar', short: 'Testlar', icon: BookOpen, path: '/student/tests', end: false },
+  { label: 'Statistika', short: 'Statistika', icon: BarChart3, path: '/student/statistics', end: false },
+  { label: 'Profil', short: 'Profil', icon: User, path: '/student/profile', end: false },
+] as const;
 
-            {/* Student badge */}
-            {/*<div*/}
-            {/*    className="mx-4 mb-4 px-3 py-2 rounded-xl flex items-center gap-2"*/}
-            {/*    style={{*/}
-            {/*      background: t.isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.08)',*/}
-            {/*      border: `1px solid ${t.isDark ? 'rgba(99,102,241,0.3)' : 'rgba(99,102,241,0.2)'}`,*/}
-            {/*    }}*/}
-            {/*>*/}
-            {/*  <div className="w-2 h-2 rounded-full" style={{ background: '#22C55E' }} />*/}
-            {/*  <span className="text-xs font-medium" style={{ color: t.isDark ? '#818CF8' : '#6366F1' }}>*/}
-            {/*  O'quvchi paneli*/}
-            {/*</span>*/}
-            {/*</div>*/}
+function Logo({ compact = false }: { compact?: boolean }) {
+  return (
+    <span
+      className="r-title select-none"
+      style={{
+        fontSize: compact ? 20 : 24,
+        fontWeight: 700,
+        letterSpacing: '-0.5px',
+        color: 'var(--r-primary)',
+      }}
+    >
+      edunova
+    </span>
+  );
+}
 
-            {/* Section label */}
-            <div className="px-5 mb-2">
-        <span className="text-xs font-semibold uppercase tracking-widest" style={{color: t.textMuted}}>
-          Menyu
+function ThemeToggle() {
+  const { theme, toggleTheme } = useTheme();
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={theme.isDark ? "Yorug' rejimga o'tish" : "Qorong'u rejimga o'tish"}
+      className="flex items-center justify-center shrink-0"
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 14,
+        background: 'var(--r-surface)',
+        border: '1px solid var(--r-border)',
+        color: 'var(--r-text)',
+      }}
+    >
+      {theme.isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+    </button>
+  );
+}
+
+/** Qo'ng'iroq — o'qilmagan soni bilan (soxta nuqta emas). */
+function NotificationBell({ userId }: { userId: number | null }) {
+  const navigate = useNavigate();
+  const unread = useUnreadCount(userId);
+
+  return (
+    <button
+      type="button"
+      onClick={() => navigate('/student/notifications')}
+      aria-label={unread > 0 ? `Bildirishnomalar, ${unread} ta o'qilmagan` : 'Bildirishnomalar'}
+      className="relative flex items-center justify-center shrink-0"
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 14,
+        background: 'var(--r-surface)',
+        border: '1px solid var(--r-border)',
+        color: 'var(--r-text)',
+      }}
+    >
+      <Bell className="w-5 h-5" strokeWidth={1.75} />
+      {unread > 0 && (
+        <span
+          className="absolute flex items-center justify-center tabular-nums"
+          style={{
+            top: 4,
+            right: 4,
+            minWidth: 18,
+            height: 18,
+            padding: '0 5px',
+            borderRadius: 999,
+            background: 'var(--r-error)',
+            color: '#FFFFFF',
+            fontSize: 11,
+            fontWeight: 700,
+            border: '2px solid var(--r-surface)',
+          }}
+        >
+          {unread > 99 ? '99+' : unread}
         </span>
-            </div>
-
-            {/* Nav items */}
-            <nav className="px-3 flex-1">
-                {studentNavItems.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                        <NavLink
-                            key={item.name}
-                            to={item.path}
-                            end={item.path === '/student'}
-                            className="w-full flex items-center gap-3 px-4 py-3 mb-1 rounded-xl transition-all text-left group"
-                            style={({isActive}) =>
-                                isActive
-                                    ? {
-                                        background: t.isDark
-                                            ? 'linear-gradient(135deg, rgba(99,102,241,0.25), rgba(124,58,237,0.15))'
-                                            : 'rgba(99,102,241,0.08)',
-                                        border: `1px solid ${t.isDark ? 'rgba(99,102,241,0.4)' : 'rgba(99,102,241,0.2)'}`,
-                                        color: t.isDark ? '#818CF8' : '#6366F1',
-                                        boxShadow: t.isDark ? '0 0 12px rgba(99,102,241,0.15)' : 'none',
-                                        textDecoration: 'none',
-                                    }
-                                    : {
-                                        background: 'transparent',
-                                        border: '1px solid transparent',
-                                        color: t.textSecondary,
-                                        textDecoration: 'none',
-                                    }
-                            }
-                        >
-                            {({isActive}) => (
-                                <>
-                                    <div
-                                        className="p-2 rounded-lg flex items-center justify-center"
-                                        style={
-                                            isActive
-                                                ? {background: t.isDark ? 'rgba(99,102,241,0.2)' : 'rgba(99,102,241,0.12)'}
-                                                : {background: t.isDark ? 'rgba(30,41,59,0.6)' : 'rgba(0,0,0,0.04)'}
-                                        }
-                                    >
-                                        <Icon className="w-4 h-4" strokeWidth={t.isDark ? 2 : 1.75}/>
-                                    </div>
-                                    <span className="text-sm font-medium">{item.name}</span>
-                                    {isActive && (
-                                        <div className="ml-auto w-1.5 h-5 rounded-full"
-                                             style={{background: '#6366F1'}}/>
-                                    )}
-                                </>
-                            )}
-                        </NavLink>
-                    );
-                })}
-            </nav>
-        </aside>
-    );
+      )}
+    </button>
+  );
 }
 
-// ─ Mobile Bottom Nav ────────────────────────────────────────────────────────
-function MobileBottomNav() {
-    const {theme: t} = useTheme();
-    return (
-        <nav
-            className="lg:hidden fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around px-2 py-1"
-            style={{
-                background: t.bgCard,
-                borderTop: `1px solid ${t.border}`,
-                boxShadow: t.isDark ? '0 -4px 20px rgba(0,0,0,0.4)' : '0 -2px 12px rgba(15,23,42,0.08)',
-            }}
-        >
-            {studentNavItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                    <NavLink
-                        key={item.name}
-                        to={item.path}
-                        end={item.path === '/student'}
-                        className="flex flex-col items-center gap-0.5 px-3 py-2 rounded-xl transition-all"
-                        style={({isActive}) =>
-                            isActive
-                                ? {color: t.isDark ? '#818CF8' : '#6366F1', textDecoration: 'none'}
-                                : {color: t.textMuted, textDecoration: 'none'}
-                        }
-                    >
-                        {({isActive}) => (
-                            <>
-                                <div
-                                    className="p-1.5 rounded-lg transition-all"
-                                    style={
-                                        isActive
-                                            ? {background: t.isDark ? 'rgba(99,102,241,0.2)' : 'rgba(99,102,241,0.1)'}
-                                            : {background: 'transparent'}
-                                    }
-                                >
-                                    <Icon className="w-5 h-5" strokeWidth={isActive ? 2.2 : 1.75}/>
-                                </div>
-                                <span style={{fontSize: '10px', fontWeight: isActive ? 600 : 400}}>{item.name}</span>
-                            </>
-                        )}
-                    </NavLink>
-                );
-            })}
-        </nav>
-    );
+function FriendsButton() {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      onClick={() => navigate('/student/friends')}
+      aria-label="Do'stlar"
+      className="flex items-center justify-center shrink-0"
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 14,
+        background: 'var(--r-surface)',
+        border: '1px solid var(--r-border)',
+        color: 'var(--r-text)',
+      }}
+    >
+      <Users className="w-5 h-5" strokeWidth={1.75} />
+    </button>
+  );
 }
 
-// ── Mobile Top Bar ───────────────────────────────────────────────────────────
-function MobileTopBar() {
-    const {theme: t, toggleTheme} = useTheme();
-    const navigate = useNavigate();
-    return (
-        <header
-            className="lg:hidden px-4 py-3 flex items-center justify-between shrink-0"
-            style={{background: t.bgCard, borderBottom: `1px solid ${t.border}`}}
-        >
-            {/* Logo */}
-            <div className="flex items-center gap-2">
-                <div
-                    className="w-7 h-7 rounded-lg flex items-center justify-center"
-                    style={{background: 'linear-gradient(135deg, #7C3AED, #6366F1)'}}
-                >
-                    <Zap className="w-3.5 h-3.5 text-white"/>
-                </div>
-                <span className="font-bold text-base" style={{color: t.textPrimary}}>EduNova</span>
-            </div>
+function NavItem({
+  item, variant,
+}: {
+  item: (typeof NAV_ITEMS)[number];
+  variant: 'sidebar' | 'rail' | 'bottom';
+}) {
+  const Icon = item.icon;
+  const label = variant === 'sidebar' ? item.label : item.short;
 
-            {/* Actions */}
-            <div className="flex items-center gap-2">
-                <button
-                    onClick={toggleTheme}
-                    className="flex items-center justify-center w-9 h-9 rounded-xl transition-all"
-                    style={{
-                        background: t.isDark ? 'rgba(99,102,241,0.12)' : 'rgba(245,158,11,0.1)',
-                        border: `1px solid ${t.isDark ? 'rgba(99,102,241,0.3)' : 'rgba(245,158,11,0.3)'}`,
-                    }}
-                >
-                    {t.isDark
-                        ? <Sun className="w-4 h-4" style={{color: '#FBBF24'}}/>
-                        : <Moon className="w-4 h-4" style={{color: '#6366F1'}}/>
-                    }
-                </button>
-                <button
-                    onClick={() => navigate('/student/notifications')}
-                    className="relative flex items-center justify-center w-9 h-9 rounded-xl transition-all"
-                    style={{background: t.bgButton, border: `1px solid ${t.border}`}}
-                >
-                    <Bell className="w-4 h-4" style={{color: t.textSecondary}}/>
-                    <span
-                        className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full border-2"
-                        style={{background: '#EF4444', borderColor: t.bgCard}}
-                    />
-                </button>
-            </div>
-        </header>
-    );
+  return (
+    <NavLink
+      to={item.path}
+      end={item.end}
+      className="flex items-center transition-colors"
+      style={({ isActive }) => {
+        const active = {
+          color: isActive ? 'var(--r-primary)' : 'var(--r-text2)',
+          background: isActive && variant === 'sidebar' ? 'var(--r-tint)' : 'transparent',
+          fontWeight: isActive ? 700 : 500,
+        };
+        if (variant === 'sidebar') {
+          return { ...active, gap: 12, height: 48, padding: '0 14px', borderRadius: 'var(--r-radius-btn)', fontSize: 15 };
+        }
+        if (variant === 'rail') {
+          return { ...active, flexDirection: 'column', gap: 4, height: 60, justifyContent: 'center', fontSize: 11 };
+        }
+        return { ...active, flexDirection: 'column', gap: 3, height: 58, justifyContent: 'center', flex: 1, fontSize: 11 };
+      }}
+    >
+      {({ isActive }) => (
+        <>
+          <Icon className="w-6 h-6 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
+          <span className={variant === 'sidebar' ? 'truncate' : ''}>{label}</span>
+        </>
+      )}
+    </NavLink>
+  );
 }
 
-// ── Desktop Top Bar ──────────────────────────────────────────────────────────
-function DesktopTopBar() {
-    const {theme: t, toggleTheme} = useTheme();
-    const navigate = useNavigate();
-    return (
-        <header
-            className="hidden lg:flex px-7 py-4 items-center justify-end gap-3 shrink-0"
-            style={{background: t.bgCard, borderBottom: `1px solid ${t.border}`}}
-        >
-            {/* Theme Toggle */}
-            <button
-                onClick={toggleTheme}
-                className="flex items-center justify-center w-9 h-9 rounded-xl transition-all"
-                style={{
-                    background: t.isDark ? 'rgba(99,102,241,0.12)' : 'rgba(245,158,11,0.1)',
-                    border: `1px solid ${t.isDark ? 'rgba(99,102,241,0.3)' : 'rgba(245,158,11,0.3)'}`,
-                }}
-                onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.transform = 'scale(1.05)';
-                }}
-                onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.transform = 'scale(1)';
-                }}
-            >
-                {t.isDark
-                    ? <Sun className="w-4 h-4" style={{color: '#FBBF24'}} strokeWidth={2}/>
-                    : <Moon className="w-4 h-4" style={{color: '#6366F1'}} strokeWidth={2}/>
-                }
-            </button>
-
-            {/* Notifications */}
-            <button
-                onClick={() => navigate('/student/notifications')}
-                className="relative flex items-center justify-center w-9 h-9 rounded-xl transition-all"
-                style={{background: t.bgButton, border: `1px solid ${t.border}`}}
-                onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.transform = 'scale(1.05)';
-                }}
-                onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.transform = 'scale(1)';
-                }}
-            >
-                <Bell className="w-4 h-4" style={{color: t.textSecondary}} strokeWidth={2}/>
-                <span
-                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full border-2"
-                    style={{background: '#EF4444', borderColor: t.bgCard}}
-                />
-            </button>
-        </header>
-    );
-}
-
-// ── Layout ───────────────────────────────────────────────────────────────────
 export function StudentLayout() {
-    const {theme: t} = useTheme();
+  const { theme } = useTheme();
+  const { user } = useCurrentUser();
+  const profile = user ? toDisplayProfile(user) : null;
+  const initials = profile
+    ? profile.fullName.trim().split(/\s+/).slice(0, 2).map((p) => p[0] ?? '').join('').toUpperCase()
+    : '';
 
-    return (
-        <div
-            className="flex min-h-screen transition-colors duration-300"
-            style={{background: t.bgBase}}
-        >
-            {/* Desktop Sidebar — only on lg+ */}
-            <div
-                className="hidden lg:flex flex-col min-h-screen shrink-0 transition-colors duration-300"
-                style={{borderRight: `1px solid ${t.border}`}}
-            >
-                <Sidebar/>
-            </div>
+  return (
+    // `dark` klassi shu yerda qo'yiladi: `ThemeContext` uni DOM'ga yozmaydi,
+    // faqat JS tokenlarini beradi, shuning uchun CSS o'zgaruvchilari undan
+    // xabar topmaydi. Klass ildizda turgani uchun o'zgaruvchilar butun
+    // o'quvchi daraxtiga tarqaladi; o'qituvchi sahifalariga ta'sir qilmaydi.
+    <div
+      className={`registon flex min-h-screen${theme.isDark ? ' dark' : ''}`}
+      style={{ background: 'var(--r-bg)' }}
+    >
 
-            {/* Main area */}
-            <div className="flex-1 flex flex-col min-w-0">
-                {/* Mobile top bar */}
-                <MobileTopBar/>
-
-                {/* Desktop top bar */}
-                <DesktopTopBar/>
-
-                {/* Page content */}
-                <main className="flex-1 p-4 lg:p-7 overflow-auto pb-20 lg:pb-7">
-                    <Outlet/>
-                </main>
-            </div>
-
-            {/* Mobile bottom nav — only on < lg */}
-            <MobileBottomNav/>
+      {/* ── Sidebar (≥1200) ────────────────────────────── */}
+      <aside
+        className="hidden xl:flex flex-col shrink-0"
+        style={{ width: 248, background: 'var(--r-surface)', borderRight: '1px solid var(--r-border)' }}
+      >
+        <div className="px-5 h-20 flex items-center">
+          <Logo />
         </div>
-    );
+        <nav className="px-3 flex flex-col gap-1">
+          {NAV_ITEMS.map((item) => <NavItem key={item.path} item={item} variant="sidebar" />)}
+        </nav>
+      </aside>
+
+      {/* ── Rail (768–1199) ────────────────────────────── */}
+      <aside
+        className="hidden md:flex xl:hidden flex-col shrink-0"
+        style={{ width: 84, background: 'var(--r-surface)', borderRight: '1px solid var(--r-border)' }}
+      >
+        <div className="h-20 flex items-center justify-center">
+          <span className="r-title" style={{ fontSize: 22, fontWeight: 700, color: 'var(--r-primary)' }}>e</span>
+        </div>
+        <nav className="flex flex-col gap-1 px-2">
+          {NAV_ITEMS.map((item) => <NavItem key={item.path} item={item} variant="rail" />)}
+        </nav>
+      </aside>
+
+      <div className="flex-1 flex flex-col min-w-0">
+
+        {/* ── Header ───────────────────────────────────── */}
+        <header
+          className="shrink-0 flex items-center gap-3 px-4 md:px-6"
+          style={{ height: 80, background: 'var(--r-surface)', borderBottom: '1px solid var(--r-border)' }}
+        >
+          <div className="md:hidden">
+            <Logo compact />
+          </div>
+
+          <label className="hidden md:flex items-center gap-2.5 flex-1 max-w-sm">
+            <span className="sr-only">Qidiruv</span>
+            <span
+              className="flex items-center gap-2.5 w-full"
+              style={{
+                height: 44,
+                padding: '0 14px',
+                borderRadius: 'var(--r-radius-btn)',
+                background: 'var(--r-bg)',
+                border: '1px solid var(--r-border)',
+              }}
+            >
+              <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--r-text2)' }} />
+              <input
+                type="search"
+                placeholder="Test yoki fan qidiring..."
+                className="flex-1 min-w-0 bg-transparent outline-none"
+                style={{ fontSize: 14, color: 'var(--r-text)' }}
+              />
+            </span>
+          </label>
+
+          <div className="flex items-center gap-2 ml-auto">
+            <FriendsButton />
+            <NotificationBell userId={user?.id ?? null} />
+            <ThemeToggle />
+
+            <NavLink
+              to="/student/profile"
+              className="hidden md:flex items-center gap-2.5 pl-1"
+              aria-label="Profil"
+            >
+              {profile?.profileImage ? (
+                <img
+                  src={profile.profileImage}
+                  alt=""
+                  className="object-cover"
+                  style={{ width: 40, height: 40, borderRadius: '50%' }}
+                />
+              ) : (
+                <span
+                  className="flex items-center justify-center"
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: '50%',
+                    background: profile ? avatarHue(profile.fullName) : 'var(--r-avatar)',
+                    color: '#FFFFFF',
+                    fontSize: 14,
+                    fontWeight: 700,
+                  }}
+                >
+                  {initials}
+                </span>
+              )}
+            </NavLink>
+          </div>
+        </header>
+
+        {/* ── Kontent ──────────────────────────────────── */}
+        <main className="flex-1 overflow-auto pb-[58px] md:pb-0">
+          <Outlet />
+        </main>
+      </div>
+
+      {/* ── Pastki panel (<768) ────────────────────────── */}
+      <nav
+        className="md:hidden fixed bottom-0 left-0 right-0 z-30 flex"
+        style={{ background: 'var(--r-surface)', borderTop: '1px solid var(--r-border)' }}
+      >
+        {NAV_ITEMS.map((item) => <NavItem key={item.path} item={item} variant="bottom" />)}
+      </nav>
+    </div>
+  );
 }

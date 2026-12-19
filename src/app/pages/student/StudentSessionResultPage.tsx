@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../components/ThemeContext.tsx';
 import { getValidAccessToken, refreshStoredAuthToken } from '../../lib/auth.ts';
+import { formatDateTime } from '../../lib/format';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
 
@@ -27,24 +28,29 @@ interface SessionMeta {
   lowestScore: number;
   hardestQuestionNumber: number;
   hardestQuestionAccuracy: number;
-  totalQ: number;
 }
 
+/**
+ * Yuklanmagan sessiya: hech qanday raqam o'ylab topilmaydi.
+ *
+ * Bu yerda ilgari "Mathematics Test · 32 ishtirokchi · 71%" turardi va u
+ * yuklanish paytida hamda so'rov yiqilganda ekranda ko'rinardi — mobil
+ * bunday ma'lumotni umuman chizmaydi (`CLAUDE.md`: soxta UI ko'chirilmaydi).
+ */
 const DEFAULT_META: SessionMeta = {
   sessionId: 0,
   quizId: 0,
-  quizName: 'Mathematics Test',
-  subject: 'Matematika',
-  status: 'finished',
-  date: '4 aprel, 2025',
-  participants: 32,
-  duration: '24 daq',
-  avgScore: 71,
-  highestScore: 92,
-  lowestScore: 10,
-  hardestQuestionNumber: 9,
-  hardestQuestionAccuracy: 38,
-  totalQ: 10,
+  quizName: '',
+  subject: '',
+  status: '',
+  date: '',
+  participants: 0,
+  duration: '—',
+  avgScore: 0,
+  highestScore: 0,
+  lowestScore: 0,
+  hardestQuestionNumber: 0,
+  hardestQuestionAccuracy: 0,
 };
 
 interface SessionResultDetailsResponse {
@@ -171,23 +177,16 @@ async function fetchWithAuthRetry(url: string, init: RequestInit = {}) {
   return response;
 }
 
+/**
+ * `11-sentyabr, 2026 · 18:30` — mobil `formatDateTime`.
+ *
+ * Ilgari bu yerda `Intl` ning `uz-UZ` lokali ishlatilardi; uning oy nomlari
+ * yo'q va u sanani "2026 M09 11 18:30" deb chizardi.
+ */
 function formatSessionDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Sana mavjud emas';
-
-  const datePart = new Intl.DateTimeFormat('uz-UZ', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  }).format(date);
-
-  const timePart = new Intl.DateTimeFormat('uz-UZ', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date);
-
-  return `${datePart} ${timePart}`;
+  return formatDateTime(date);
 }
 
 function mapSessionMeta(details: SessionResultDetailsResponse) {
@@ -205,7 +204,6 @@ function mapSessionMeta(details: SessionResultDetailsResponse) {
     lowestScore: details.lowest_score,
     hardestQuestionNumber: details.hardest_question_number,
     hardestQuestionAccuracy: details.hardest_question_accuracy,
-    totalQ: Math.max(details.hardest_question_number, 10),
   };
 }
 
@@ -253,15 +251,25 @@ function mapLeaderboardItem(item: LeaderboardResponseItem, index: number): Stude
   };
 }
 
+function timeToSeconds(value: string) {
+  const [minutes, seconds] = value.split(':').map(Number);
+  return (minutes || 0) * 60 + (seconds || 0);
+}
+
+/**
+ * Ball bo'yicha saralashda teng natijalarni sarflangan vaqt ajratadi —
+ * mobil `LeaderboardEntry.ranked` shunday qiladi (API da `rank` maydoni
+ * yo'q va u o'z tartibini kafolatlamaydi).
+ */
 function sortStudentResults(items: StudentResult[], sortBy: 'score' | 'time' | 'correct') {
   return [...items].sort((a, b) => {
-    if (sortBy === 'score') return b.scorePercent - a.scorePercent;
+    if (sortBy === 'score') {
+      const byScore = b.scorePercent - a.scorePercent;
+      if (byScore !== 0) return byScore;
+      return timeToSeconds(a.time) - timeToSeconds(b.time);
+    }
     if (sortBy === 'correct') return b.correct - a.correct;
-    const toSecs = (ts: string) => {
-      const [m, s] = ts.split(':').map(Number);
-      return m * 60 + s;
-    };
-    return toSecs(a.time) - toSecs(b.time);
+    return timeToSeconds(a.time) - timeToSeconds(b.time);
   });
 }
 
@@ -455,7 +463,9 @@ export function StudentSessionResultPage() {
       try {
         const data = await fetchQuestionAccuracy(groupId, id);
         if (cancelled) return;
-        setQuestionAccuracy(data.map(mapQuestionAccuracy));
+        // Savol tartibi bo'yicha saralanadi: endpoint tartibni kafolatlamaydi
+        // (mobil `fetchQuestionAccuracy` ham shunday qiladi).
+        setQuestionAccuracy(data.map(mapQuestionAccuracy).sort((a, b) => a.q - b.q));
       } catch (err) {
         if (cancelled) return;
         setAccuracyError(err instanceof Error ? err.message : 'Savol aniqligini yuklab bo‘lmadi');

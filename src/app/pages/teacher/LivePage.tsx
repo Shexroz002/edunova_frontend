@@ -293,7 +293,7 @@ function mapLiveSession(item: LiveSessionListItem): ActiveSessionItem {
     id: item.session_id,
     quizName: item.title,
     subject: item.subject ?? 'Fan ko‘rsatilmagan',
-    className: item.class_name ?? 'Sinf ko‘rsatilmagan',
+    className: item.class_name ?? 'Guruh ko‘rsatilmagan',
     joinCode: item.join_code,
     participants: item.participants_count,
     startedAt: item.started_at ?? '--:--',
@@ -610,8 +610,8 @@ function ClassMultiSelect({
       >
         <span className="text-sm" style={{ color: selected.length > 0 ? t.textPrimary : t.textMuted }}>
           {selected.length > 0
-            ? `${selected.length} ta sinf tanlangan`
-            : 'Sinf yoki guruh tanlang...'}
+            ? `${selected.length} ta guruh tanlangan`
+            : 'Guruh tanlang...'}
         </span>
         <ChevronDown
           className="w-4 h-4 shrink-0 ml-2 transition-transform duration-200"
@@ -1141,7 +1141,7 @@ export function CreateSessionCard({ onRequestClose }: { onRequestClose?: () => v
           {sessionType === 'group' && (
             <div>
               <label className="block text-xs font-semibold mb-1" style={{ color: t.textSecondary }}>
-                Sinf yoki guruh tanlang
+                Guruh tanlang
               </label>
               <ClassMultiSelect
                 selected={classes}

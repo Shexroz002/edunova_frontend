@@ -19,5 +19,15 @@ export default defineConfig({
 
   // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
   assetsInclude: ['**/*.svg', '**/*.csv'],
-  server: { host: true, port: 5174 }
+  server: {
+    host: true,
+    port: 5174,
+    proxy: {
+      '/api':      { target: 'http://127.0.0.1:8000', changeOrigin: true },
+      '/media':    { target: 'http://127.0.0.1:8000', changeOrigin: true },
+      '/chats':    { target: 'http://127.0.0.1:8000', changeOrigin: true },
+      '/messages': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+      '/ws':       { target: 'ws://127.0.0.1:8000', ws: true, changeOrigin: true },
+    },
+  },
 })

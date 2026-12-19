@@ -15,6 +15,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { formatUzNumericDate } from '../../lib/date';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
 const PAGE_SIZE = 50;
@@ -182,7 +183,7 @@ function formatBirthDate(value: string | null) {
 
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString('uz-UZ');
+  return formatUzNumericDate(date);
 }
 
 function Avatar({

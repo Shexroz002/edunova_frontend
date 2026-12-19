@@ -8,6 +8,7 @@ import {
 import { useTheme } from '../../components/ThemeContext';
 import { TestHistoryCard } from '../../components/TestHistoryCard';
 import { getValidAccessToken, refreshStoredAuthToken } from '../../lib/auth.ts';
+import { formatUzShortDate } from '../../lib/date';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
 const WEAK_TOPICS_PAGE_SIZE = 3;
@@ -189,12 +190,7 @@ function formatDateTime(value: string | null | undefined) {
   if (Number.isNaN(date.getTime())) return { date: value, time: '--:--' };
 
   return {
-    date: date.toLocaleDateString('uz-UZ', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      timeZone: UZBEKISTAN_TIME_ZONE,
-    }),
+    date: formatUzShortDate(date, UZBEKISTAN_TIME_ZONE),
     time: date.toLocaleTimeString('uz-UZ', {
       hour: '2-digit',
       minute: '2-digit',
@@ -253,7 +249,7 @@ function mapStudentCard(data: StudentCardApiResponse, fallback: FallbackStudent)
     name: data.full_name || fallback.name,
     initials: getInitials(data.full_name || fallback.name),
     email: data.username || fallback.email,
-    classGroup: groups.length > 0 ? groups.join(', ') : 'Grupa mavjud emas',
+    classGroup: groups.length > 0 ? groups.join(', ') : 'Guruh mavjud emas',
     avgScore: Number(data.average_score ?? fallback.avgScore),
     testsCompleted: data.total_tests ?? fallback.testsCompleted,
     lastActivity: formatLastActivity(data.last_activity_label ?? data.last_activity),

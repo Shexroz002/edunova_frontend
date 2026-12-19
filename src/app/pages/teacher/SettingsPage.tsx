@@ -5,30 +5,9 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../components/ThemeContext.tsx';
 import { getValidAccessToken, refreshStoredAuthToken } from '../../lib/auth.ts';
+import { fetchCurrentUser, type CurrentUser } from '../../lib/currentUser';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
-
-interface MeResponse {
-  id: number;
-  username: string;
-  first_name: string | null;
-  last_name: string | null;
-  role: string | null;
-  profile_image: string | null;
-  email: string | null;
-  phone_number: string | null;
-  school_name: string | null;
-  education_level: string | null;
-  subjects: Array<{
-    id: number | null;
-    subject: {
-      id: number | null;
-      name: string | null;
-      type: string | null;
-      icon: string | null;
-    } | null;
-  }> | null;
-}
 
 interface SettingsProfile {
   userId: number | null;
@@ -177,7 +156,7 @@ async function updateAvatar(userId: number, file: File) {
   return response;
 }
 
-function mapMeToProfile(data: MeResponse): SettingsProfile {
+function mapMeToProfile(data: CurrentUser): SettingsProfile {
   const avatar = typeof data.profile_image === 'string' && data.profile_image.trim()
     ? data.profile_image.trim()
     : null;
@@ -301,18 +280,11 @@ export function SettingsPage() {
         setProfileLoading(true);
         setProfileError('');
 
-        const [profileResponse, subjectsResponse] = await Promise.all([
-          fetchWithAuthRetry(`${API_BASE_URL}/api/v1/auth/me/`, {
-            method: 'GET',
-          }),
+        const [data, subjectsResponse] = await Promise.all([
+          fetchCurrentUser(),
           fetchSubjectList(),
         ]);
 
-        if (!profileResponse.ok) {
-          throw new Error(`Profilni olishda xatolik: ${profileResponse.status}`);
-        }
-
-        const data: MeResponse = await profileResponse.json();
         if (!isMounted) return;
 
         setProfile(mapMeToProfile(data));
@@ -346,6 +318,8 @@ export function SettingsPage() {
       setIsSaving(true);
       setSaveError('');
       await updateProfile(profile);
+      // Sidebar va yuqori panel keshlangan profilni ko'rsatadi — yangilaymiz.
+      await fetchCurrentUser({ force: true }).catch(() => undefined);
       setSaved(true);
       window.setTimeout(() => setSaved(false), 2500);
     } catch (error) {
@@ -374,6 +348,7 @@ export function SettingsPage() {
       setSaveError('');
       setProfile((current) => ({ ...current, avatar: previewUrl }));
       await updateAvatar(profile.userId, file);
+      await fetchCurrentUser({ force: true }).catch(() => undefined);
     } catch (error) {
       URL.revokeObjectURL(previewUrl);
       setSaveError(error instanceof Error ? error.message : 'Avatarni yuklab bo\'lmadi');
@@ -678,7 +653,7 @@ export function SettingsPage() {
               <div>
                 {[
                   { key: 'testSubmitted', label: 'Test topshirildi', sub: "O'quvchi test topshirganida xabar oling" },
-                  { key: 'newStudent', label: "Yangi o'quvchi", sub: "Sinfga yangi o'quvchi qo'shilganida" },
+                  { key: 'newStudent', label: "Yangi o'quvchi", sub: "Guruhga yangi o'quvchi qo'shilganida" },
                   { key: 'liveSession', label: 'Jonli dars eslatmasi', sub: 'Dars boshlanishidan 15 daqiqa oldin' },
                   { key: 'weeklyReport', label: 'Haftalik hisobot', sub: 'Har dushanba kuni umumiy hisobot' },
                   { key: 'systemUpdates', label: 'Tizim yangilanishlari', sub: 'Platforma yangilanishlari haqida' },

@@ -1,5 +1,11 @@
 import { Navigate, Outlet, createBrowserRouter } from 'react-router';
 import { ThemeProvider } from './components/ThemeContext';
+import { CHAT_ENABLED } from './lib/features';
+import { StudentMistakesPage } from './pages/student/mistakes/StudentMistakesPage';
+import { MistakeReviewPage } from './pages/student/mistakes/MistakeReviewPage';
+import { DuelLobbyPage } from './pages/student/duel/DuelLobbyPage';
+import { DuelPage } from './pages/student/duel/DuelPage';
+import { DuelReviewPage } from './pages/student/duel/DuelReviewPage';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { StudentLayout } from './layouts/StudentLayout';
 import { getDefaultRouteForRole, getStoredAuthSession, getStoredUserRole } from './lib/auth';
@@ -17,25 +23,27 @@ import { ActiveSessionPage } from './pages/teacher/ActiveSessionPage.tsx';
 import { SessionResultPage } from './pages/teacher/SessionResultPage.tsx';
 import { WaitingRoomPage } from './pages/teacher/WaitingRoomPage.tsx';
 import { AnalyticsPage } from './pages/teacher/AnalyticsPage.tsx';
-import { StudentAnalyticsPage } from './pages/teacher/StudentAnalyticsPage.tsx';
 import { LeaderboardPage } from './pages/teacher/LeaderboardPage.tsx';
 import { SettingsPage } from './pages/teacher/SettingsPage.tsx';
 import { LoginPage } from './pages/common/LoginPage.tsx';
 import { RegisterPage } from './pages/common/RegisterPage.tsx';
-import { StudentHomePage } from './pages/student/StudentHomePage';
-import { StudentTestsPage } from './pages/student/StudentTestsPage';
-import { StudentFriendsPage } from './pages/student/StudentFriendsPage';
-import { StudentStatisticsPage } from './pages/student/StudentStatisticsPage';
-import { StudentProfilePage } from './pages/student/StudentProfilePage';
-import { StudentResultsPage } from './pages/student/StudentResultsPage';
-import { StudentQuizDetailPage } from './pages/student/StudentQuizDetailPage';
-import { StudentCompetitionPage } from './pages/student/StudentCompetitionPage';
-import { StudentWaitingRoomPage } from './pages/student/StudentWaitingRoomPage';
-import { StudentTestTakingPage } from './pages/student/StudentTestTakingPage';
-import { StudentTestResultsPage } from './pages/student/StudentTestResultsPage';
-import { StudentErrorAnalysisPage } from './pages/student/StudentErrorAnalysisPage';
-import { StudentNotificationsPage } from './pages/student/StudentNotificationsPage';
-import { StudentProfileEditPage } from './pages/student/StudentProfileEditPage';
+import { NotFoundPage, RouteErrorBoundary } from './pages/common/ErrorPage.tsx';
+import { RegistonPage } from './components/registon';
+import { StudentHomePage } from './pages/student/home/StudentHomePage';
+import { CreateQuizPage } from './pages/student/quizCreate/CreateQuizPage';
+import { StudentTestsPage } from './pages/student/tests/StudentTestsPage';
+import { StudentFriendsPage } from './pages/student/friends/StudentFriendsPage';
+import { StudentStatisticsPage } from './pages/student/stats/StudentStatisticsPage';
+import { StudentProfilePage } from './pages/student/profile/StudentProfilePage';
+import { StudentResultsPage } from './pages/student/results/StudentResultsPage';
+import { QuizDetailPage as StudentQuizDetailPage } from './pages/student/tests/QuizDetailPage';
+import { StudentCompetitionPage } from './pages/student/competition/CompetitionCreatePage';
+import { StudentWaitingRoomPage } from './pages/student/competition/StudentWaitingRoomPage';
+import { PlayPage } from './pages/student/play/PlayPage';
+import { StudentTestResultPage } from './pages/student/play/ResultPage';
+import { StudentErrorAnalysisPage } from './pages/student/play/ReviewPage';
+import { StudentNotificationsPage } from './pages/student/notifications/StudentNotificationsPage';
+import { StudentProfileEditPage } from './pages/student/profile/StudentProfileEditPage';
 import { StudentGroupsPage } from './pages/student/StudentGroupsPage';
 import { StudentGroupDetailPage } from './pages/student/StudentGroupDetailPage';
 import { StudentSessionResultPage } from './pages/student/StudentSessionResultPage';
@@ -70,6 +78,26 @@ function ThemedStudentLayout() {
       <ThemeProvider>
         <StudentLayout />
       </ThemeProvider>
+  );
+}
+
+function ThemedPlayPage() {
+  return (
+      <ThemeProvider defaultRole="schoolboy">
+        <RegistonPage>
+          <PlayPage />
+        </RegistonPage>
+      </ThemeProvider>
+  );
+}
+
+function ThemedDuelPage() {
+  return (
+    <ThemeProvider defaultRole="schoolboy">
+      <RegistonPage>
+        <DuelPage />
+      </RegistonPage>
+    </ThemeProvider>
   );
 }
 
@@ -111,7 +139,28 @@ function RequireRoleRoute({ allowedRole }: { allowedRole: 'teacher' | 'schoolboy
   return <Outlet />;
 }
 
+function ThemedNotFound() {
+  return (
+      <ThemeProvider>
+        <NotFoundPage />
+      </ThemeProvider>
+  );
+}
+
+function ThemedRouteError() {
+  return (
+      <ThemeProvider>
+        <RouteErrorBoundary />
+      </ThemeProvider>
+  );
+}
+
 export const router = createBrowserRouter([
+  {
+    // Butun daraxt uchun bitta xato chegarasi: aks holda React Router
+    // o'zining dev xato ekranini ko'rsatadi.
+    ErrorBoundary: ThemedRouteError,
+    children: [
   {
     Component: PublicOnlyRoute,
     children: [
@@ -128,9 +177,23 @@ export const router = createBrowserRouter([
   {
     Component: () => <RequireRoleRoute allowedRole="schoolboy" />,
     children: [
-      {
+      // Chat vaqtincha o'chirilgan: `CHAT_ENABLED` ni `true` qilish uni
+      // qaytaradi (`lib/features.ts`).
+      ...(CHAT_ENABLED ? [{
         path: '/student/chat',
         Component: ThemedStudentChatPage,
+      }] : []),
+      {
+        // Mobilda bu ekran tab qobig'i ustidan ochiladi: test ishlash paytida
+        // tablar tasdiqsiz chiqib ketishga yo'l qo'ymasligi kerak.
+        path: '/student/test-taking/:id',
+        Component: ThemedPlayPage,
+      },
+      {
+        // Bellashuv ham butun ekranli sahna: navbat, VS va poyga tab
+        // qobig'isiz chiziladi (mobil `duel_screen.dart`).
+        path: '/student/duel/:subject',
+        Component: ThemedDuelPage,
       },
       {
         path: '/student',
@@ -148,11 +211,15 @@ export const router = createBrowserRouter([
           { path: 'profile', Component: StudentProfilePage },
           { path: 'edit-profile', Component: StudentProfileEditPage },
           { path: 'results', Component: StudentResultsPage },
-          { path: 'waiting-room', Component: StudentWaitingRoomPage },
-          { path: 'test-taking/:id', Component: StudentTestTakingPage },
-          { path: 'test-results/:id', Component: StudentTestResultsPage },
+          { path: 'mistakes', Component: StudentMistakesPage },
+          { path: 'mistakes/review', Component: MistakeReviewPage },
+          { path: 'duel', Component: DuelLobbyPage },
+          { path: 'duel/review/:id', Component: DuelReviewPage },
+          { path: 'waiting-room/:id', Component: StudentWaitingRoomPage },
+          { path: 'test-results/:id', Component: StudentTestResultPage },
           { path: 'error-analysis/:id', Component: StudentErrorAnalysisPage },
           { path: 'notifications', Component: StudentNotificationsPage },
+          { path: 'quiz/new', Component: CreateQuizPage },
         ],
       },
     ],
@@ -178,11 +245,16 @@ export const router = createBrowserRouter([
           { path: 'live/waiting-room',   Component: WaitingRoomPage },
           { path: 'live/results/:id',    Component: SessionResultPage },
           { path: 'analytics',    Component: AnalyticsPage },
-          { path: 'student-analytics', Component: StudentAnalyticsPage },
           { path: 'leaderboard',  Component: LeaderboardPage },
           { path: 'settings',     Component: SettingsPage },
         ],
       },
+    ],
+  },
+  {
+    path: '*',
+    Component: ThemedNotFound,
+  },
     ],
   },
 ]);
