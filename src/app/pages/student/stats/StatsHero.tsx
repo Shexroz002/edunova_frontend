@@ -287,7 +287,7 @@ function Count({ icon, tone, value, label }: {
         }}>
           {value}
         </span>
-        <span className="truncate" style={{ fontSize: 11, color: 'var(--r-on-panel2)' }}>{label}</span>
+        <span style={{ fontSize: 11, lineHeight: 1.2, color: 'var(--r-on-panel2)' }}>{label}</span>
       </span>
     </span>
   );

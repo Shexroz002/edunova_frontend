@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { ChevronRight, Infinity as InfinityIcon, Play, Search, Sparkles, Star } from 'lucide-react';
 import { Button, ErrorBanner, Modal, Skeleton } from '../../../components/registon';
 import { formatMinutes } from '../../../lib/format';
+import { subjectName, subjectStyle } from '../../../lib/subject';
 import {
   fetchQuizzes, recommendedMinutes, startSinglePlayer, TIME_OPTIONS,
   type QuizSummary,
@@ -155,10 +156,13 @@ export function StartTestSheet({
                   }}
                 >
                   <span
+                    aria-hidden="true"
                     className="flex items-center justify-center shrink-0"
                     style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--r-surface)', color: 'var(--r-primary)' }}
                   >
-                    <Search className="w-5 h-5" strokeWidth={2} />
+                    {quiz
+                      ? <ChosenIcon quiz={quiz} />
+                      : <Search className="w-5 h-5" strokeWidth={2} />}
                   </span>
                   <span className="flex-1 min-w-0">
                     {quiz ? (
@@ -167,12 +171,12 @@ export function StartTestSheet({
                           {quiz.title}
                         </span>
                         <span className="truncate" style={{ fontSize: 13, color: 'var(--r-text2)' }}>
-                          {quiz.subject?.trim() || "Fan ko'rsatilmagan"}, {quiz.questionCount} ta savol
+                          {subjectName(quiz.subject) || "Fan ko'rsatilmagan"}, {quiz.questionCount} ta savol
                         </span>
                       </span>
                     ) : (
                       <span className="line-clamp-2" style={{ fontSize: 15, color: 'var(--r-text2)' }}>
-                        {subject ? `${subject} bo'yicha test tanlang` : 'Testni tanlang'}
+                        {subject ? `${subjectName(subject)} bo'yicha test tanlang` : 'Testni tanlang'}
                       </span>
                     )}
                   </span>
@@ -334,12 +338,22 @@ export function QuizPicker({
                   border: `${on ? 1.5 : 1}px solid ${on ? 'var(--r-primary)' : 'var(--r-border)'}`,
                 }}
               >
+                <span
+                  aria-hidden="true"
+                  className="flex items-center justify-center shrink-0"
+                  style={{
+                    width: 40, height: 40, borderRadius: 10, color: 'var(--r-primary)',
+                    background: on ? 'var(--r-surface)' : 'var(--r-tint)',
+                  }}
+                >
+                  <ChosenIcon quiz={item} />
+                </span>
                 <span className="flex-1 min-w-0 flex flex-col" style={{ gap: 2 }}>
                   <span className="line-clamp-2" style={{ fontSize: 15.5, fontWeight: 600, lineHeight: 1.3, color: 'var(--r-text)' }}>
                     {item.title}
                   </span>
                   <span className="truncate" style={{ fontSize: 13, color: 'var(--r-text2)' }}>
-                    {item.subject?.trim() || "Fan ko'rsatilmagan"}, {item.questionCount} ta savol
+                    {subjectName(item.subject) || "Fan ko'rsatilmagan"}, {item.questionCount} ta savol
                   </span>
                 </span>
                 <ChevronRight className="w-5 h-5 shrink-0" style={{ color: 'var(--r-text2)' }} />
@@ -350,4 +364,10 @@ export function QuizPicker({
       )}
     </div>
   );
+}
+
+/** Testning fani bo'yicha belgi — mobil `SubjectStyle.of`. */
+function ChosenIcon({ quiz }: { quiz: { subject?: string | null } }) {
+  const Icon = subjectStyle(quiz.subject).icon;
+  return <Icon style={{ width: 20, height: 20 }} strokeWidth={1.9} />;
 }

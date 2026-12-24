@@ -5,6 +5,7 @@ import {
   Card, Content, EmptyState, ErrorView, LoadingView, SectionHeading, UserAvatar,
 } from '../../../components/registon';
 import { formatDayMonth } from '../../../lib/format';
+import { DUEL_RECORDS_SHOWN } from '../../../lib/features';
 import { subjectName, subjectStyle } from '../../../lib/subject';
 import {
   displayName, fetchDuelHistory, fetchDuelOverview, fetchDuelSubjects,
@@ -86,14 +87,18 @@ export function DuelLobbyPage() {
           gap: 8, padding: '10px 4px', borderRadius: 16, marginTop: 14,
           background: 'color-mix(in srgb, var(--r-on-panel) 10%, transparent)',
         }}>
-          <Figure value={overview === null ? '—' : String(overview.games)} label="Bellashuv" />
-          <Divider />
-          <Figure
-            value={overview === null ? '—' : String(overview.wins)}
-            label="G‘alaba"
-            color="#F2B12B"
-          />
-          <Divider />
+          {DUEL_RECORDS_SHOWN && (
+            <>
+              <Figure value={overview === null ? '—' : String(overview.games)} label="Bellashuv" />
+              <Divider />
+              <Figure
+                value={overview === null ? '—' : String(overview.wins)}
+                label="G‘alaba"
+                color="#F2B12B"
+              />
+              <Divider />
+            </>
+          )}
           <Figure
             value={overview === null ? '—' : String(overview.waiting)}
             label="Navbatda"
@@ -181,9 +186,13 @@ function SubjectRow({ subject, first, onClick }: {
 }) {
   const name = subjectName(subject.name);
   const Icon = subjectStyle(subject.name).icon;
-  const meta = subject.games === 0
-    ? 'Birinchi bellashuv'
-    : `${subject.games} bellashuv · ${subject.wins} g‘alaba`;
+  const meta = !subject.playable
+    ? 'Savollar hali yetarli emas'
+    : !DUEL_RECORDS_SHOWN
+      ? 'Bellashuvga tayyor'
+      : subject.games === 0
+        ? 'Birinchi bellashuv'
+        : `${subject.games} bellashuv · ${subject.wins} g‘alaba`;
 
   const body = (
     <>
@@ -200,12 +209,12 @@ function SubjectRow({ subject, first, onClick }: {
           {name}
         </span>
         <span className="truncate" style={{ fontSize: 13, color: 'var(--r-text2)', marginTop: 2 }}>
-          {subject.playable ? meta : 'Savollar yetarli emas'}
+          {meta}
         </span>
       </span>
 
       {/* Oxirgi besh natija, eskisidan yangisiga. */}
-      {subject.form.length > 0 && (
+      {DUEL_RECORDS_SHOWN && subject.form.length > 0 && (
         <span className="flex shrink-0" style={{ gap: 3 }}>
           {subject.form.map((mark, index) => (
             <span

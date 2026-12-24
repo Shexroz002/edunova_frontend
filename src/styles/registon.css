@@ -273,3 +273,137 @@
     animation-delay: 0ms;
   }
 }
+
+/* ─── Test yaratish ────────────────────────────────────────────────────────
+   Kanvasdagi `PdfYuklash` va `PdfJarayon` artbordlari: fayl tanlash
+   rasmining suzishi, PDF ustidagi skaner chizig'i, AI yadrosiga oqayotgan
+   nuqtalar va undan chiqayotgan savol kartalari. */
+
+@keyframes r-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+.make-float { animation: r-float 3s ease-in-out infinite; }
+
+@keyframes r-scan {
+  0%   { top: 10px; opacity: 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { top: 58px; opacity: 0; }
+}
+.make-scan { animation: r-scan 1.8s ease-in-out infinite; }
+
+/* Konveyer: nuqtalar PDF'dan yadroga qarab oqadi. */
+@keyframes r-flow { to { background-position: 16px 0; } }
+.make-flow { animation: r-flow 600ms linear infinite; }
+
+@keyframes r-glow {
+  0%, 100% { opacity: 0.5; }
+  50%      { opacity: 1; }
+}
+.make-glow { animation: r-glow 1.8s ease-in-out infinite; }
+
+@keyframes r-spin { to { transform: rotate(360deg); } }
+.make-spin { animation: r-spin 2.4s linear infinite; }
+.make-spin-fast { animation: r-spin 900ms linear infinite; }
+
+/* Yadrodan chiqib kelayotgan savol kartalari. */
+@keyframes r-card-pop {
+  0%, 8%   { transform: translateY(10px) scale(0.9); opacity: 0; }
+  20%, 85% { transform: none; opacity: 1; }
+  100%     { transform: translateY(-4px); opacity: 0; }
+}
+.make-card { animation: r-card-pop 3s ease-in-out infinite; }
+
+/* Progress chizig'i bo'ylab yuguradigan yorug'lik. */
+@keyframes r-shine {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+.make-shine { animation: r-shine 1.6s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .make-float, .make-scan, .make-flow, .make-glow, .make-spin,
+  .make-spin-fast, .make-card, .make-shine {
+    animation: none;
+  }
+}
+
+/*
+  Test yaratishning yakuniy tugmasi.
+
+  Kanvasda u 390x844 ramkaning pastiga qadalgan. Ilovada esa `StudentLayout`
+  dagi `main` ga `overflow-auto` qo'yilgan bo'lsa-da, balandligi cheklanmagan:
+  u kontent bilan birga o'sadi va hech qachon skroll qilmaydi — sahifani oyna
+  skroll qiladi. Demak `position: sticky` bu yerda hech qachon ishlamaydi, va
+  `fixed` qilinsa keng ekranda yon panel ustiga chiqib ketardi.
+
+  Shuning uchun tugma oddiy oqimda qoladi: `margin-top: auto` uni joy bo'lsa
+  pastga tushiradi, kalta ekranda esa kontentdan keyin keladi.
+*/
+.make-bar {
+  margin-top: auto;
+}
+
+/* ─── Kirish va ro'yxatdan o'tish ─────────────────────────────────────────
+   Kanvasdagi `Kirish` artbordi: turkuaz hero ustida sekin suzuvchi o'quv
+   stikerlari va xato chiqqanida maydonlarning silkinishi. */
+
+@keyframes r-hover {
+  0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); }
+  50%      { transform: translateY(-7px) rotate(var(--tilt, 0deg)); }
+}
+.auth-hover { animation: r-hover 4s ease-in-out infinite; }
+
+@keyframes r-shake {
+  0%, 100%  { transform: none; }
+  20%, 60%  { transform: translateX(-5px); }
+  40%, 80%  { transform: translateX(5px); }
+}
+.auth-shake { animation: r-shake 450ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-hover, .auth-shake { animation: none; }
+}
+
+/*
+  Savolni tahrirlash — holat yorlig'i.
+
+  390px kanvasda sarlavha va "O'zgarish yo'q" yorlig'i yonma-yon sig'adi,
+  330px da esa sarlavha kesilib qolardi. Tor ekranda yorliqning so'zlari
+  yashiriladi: rangli nuqta qoladi, matnning o'zi pastdagi saqlash panelida
+  baribir yozib turiladi, ekran o'quvchilari esa `aria-label` dan oladi.
+*/
+@media (max-width: 380px) {
+  .edit-status-label { display: none; }
+}
+
+/*
+  Kirish hero'sidagi "To'g'ri!" yorlig'i.
+
+  Mobilda u 700 dp dan past ekranda tushirib qoldiriladi (`PROGRESS.md`,
+  2026-12-20): past ekranda stikerlar maydonlar ustiga chiqib ketadi.
+  Web'da ham shunday — baland ekranda qaytadi.
+*/
+@media (max-height: 700px) {
+  .auth-sticker-pill { display: none; }
+}
+
+/*
+  Asosiy sahifa — tor ekranda tugmalar so'zlar ostiga tushadi.
+
+  Mobilda buni `LayoutBuilder` qiladi: "Bellashish" qatori 300 dp dan,
+  "Bugungi tavsiya" tugmalari 280 dp dan tor bo'lsa, tugmalar pastga o'tib
+  butun kenglikni egallaydi — aks holda sarlavha siqilib, "Musoba…" bo'lib
+  qolardi. Web'da o'sha chegara sahifa gutteri bilan birga hisoblanadi.
+*/
+@media (max-width: 355px) {
+  .home-row { flex-wrap: wrap; }
+  .home-row-actions { width: 100%; margin-top: 10px; }
+  .home-row-actions > * { flex: 1; min-width: 0; }
+}
+
+@media (max-width: 343px) {
+  .home-today-actions { flex-direction: column; }
+  .home-today-actions > * { width: 100%; }
+}

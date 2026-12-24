@@ -3,24 +3,29 @@ import { useNavigate } from 'react-router';
 import {
   ChevronRight, FilePlus2, History, Play, RotateCcw, Users,
 } from 'lucide-react';
-import { Card, Content, ErrorBanner, SectionHeading, Skeleton } from '../../../components/registon';
+import {
+  Card, Content, ErrorBanner, SectionHeading, Skeleton, UserAvatar,
+} from '../../../components/registon';
 import { toDisplayProfile, useCurrentUser } from '../../../lib/currentUser';
-import { avatarHue } from '../../../lib/registon';
+import { subjectName } from '../../../lib/subject';
 import { StartTestSheet } from '../tests/StartTestSheet';
+import { DUEL_RECORDS_SHOWN } from '../../../lib/features';
 import { useHome } from './useHome';
-import type { DuelOverview, SubjectStats, UnfinishedSession } from './api';
+import type { DuelOverview, MistakeOverview, SubjectStats, UnfinishedSession } from './api';
 
 /**
- * O'quvchining asosiy sahifasi.
+ * O'quvchining asosiy sahifasi — mobil `home_screen.dart`.
  *
- * Tuzilishi mobil `home_screen.dart` dan: avval bitta ish — `TodayCard`,
- * so'ng maqsad bo'yicha uch guruh (Bellashish, Testlar bilan ishlash,
- * Fanlarim). Kanvasdagi `Main` artboardidan farqi — o'sha yerdagi streak,
- * kunlik maqsad va g'alabalar soni **yo'q**: gamifikatsiya yashirin
- * (egasining qarori, `CLAUDE.md` 1-band).
+ * Avval bitta ish: `TodayCard` — yarim qolgan test yoki eng past natijali fan.
+ * So'ng maqsad bo'yicha uch guruh: odamlar bilan o'ynash (`CompeteCard`),
+ * testlar bilan ishlash (`WorkList`) va fanlar bo'yicha natijalar.
+ *
+ * Kanvasdagi `Main` artboardidan farqi — o'sha yerdagi streak, kunlik maqsad va
+ * g'alabalar soni **yo'q**: gamifikatsiya yashirin (egasining qarori,
+ * `CLAUDE.md` 1-band).
  */
 
-/** Salomlashuv — mobil `HelloRow.greetingFor`, web bilan bir xil uch bo'lak. */
+/** Salomlashuv — mobil `HelloRow.greetingFor`, ikkala ilovada bir xil. */
 function greetingFor(hour: number): string {
   if (hour < 12) return 'Xayrli tong';
   if (hour < 18) return 'Xayrli kun';
@@ -43,6 +48,13 @@ function weakest(subjects: SubjectStats[]): SubjectStats | null {
   return answered.reduce((a, b) => (b.percent < a.percent ? b : a));
 }
 
+/**
+ * Salomlashuv, ism va maktab — bitta qatorda.
+ *
+ * Ilgari bu uch qavat yozuv edi va ko'pincha ikkitasi uzr bo'lardi: profilini
+ * to'ldirmagan o'quvchi "Maktab nomi kiritilmagan" deb o'qirdi. Endi qator
+ * 44 px va profil bo'sh bo'lsa, uzr o'rniga to'ldirishni taklif qiladi.
+ */
 function HelloRow() {
   const navigate = useNavigate();
   const { user } = useCurrentUser();
@@ -56,38 +68,30 @@ function HelloRow() {
     .filter((value) => value.length > 0)
     .join(', ');
 
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((p) => p[0] ?? '').join('').toUpperCase();
-
   return (
-    <div className="flex items-center gap-3">
-      {profile?.profileImage ? (
-        <img src={profile.profileImage} alt="" className="object-cover shrink-0" style={{ width: 44, height: 44, borderRadius: '50%' }} />
-      ) : (
-        <span
-          className="flex items-center justify-center shrink-0"
-          style={{
-            width: 44, height: 44, borderRadius: '50%',
-            background: name ? avatarHue(name) : 'var(--r-avatar)',
-            color: '#FFFFFF', fontSize: 15, fontWeight: 700,
-          }}
-        >
-          {initials}
-        </span>
-      )}
+    <div className="flex items-center" style={{ gap: 12 }}>
+      <UserAvatar name={name} imageUrl={profile?.profileImage} size={44} />
+
       <div className="flex-1 min-w-0">
-        <p className="truncate" style={{ fontSize: 17, fontWeight: 700, color: 'var(--r-text)' }}>
+        <p className="r-title truncate" style={{ fontSize: 18, fontWeight: 700, color: 'var(--r-text)' }}>
           {first ? `${greeting}, ${first}` : greeting}
         </p>
-        {place ? (
-          <p className="truncate" style={{ fontSize: 13, color: 'var(--r-text2)' }}>{place}</p>
+        {place !== '' ? (
+          <p className="truncate" style={{ fontSize: 13, color: 'var(--r-text2)', marginTop: 1 }}>
+            {place}
+          </p>
         ) : (
-          // Maktab yoki sinf to'ldirilmagan bo'lsa — uzr emas, taklif.
           <button
             type="button"
             onClick={() => navigate('/student/edit-profile')}
-            style={{ fontSize: 13, fontWeight: 600, color: 'var(--r-primary)', background: 'none', border: 0, padding: 0 }}
+            className="flex items-center max-w-full"
+            style={{
+              marginTop: 1, padding: '2px 0', background: 'none', border: 0,
+              color: 'var(--r-primary)', fontSize: 13, fontWeight: 600,
+            }}
           >
-            Profilni to'ldiring
+            <span className="truncate">Maktab va sinfni kiriting</span>
+            <ChevronRight className="shrink-0" strokeWidth={2.2} style={{ width: 15, height: 15 }} />
           </button>
         )}
       </div>
@@ -95,7 +99,14 @@ function HelloRow() {
   );
 }
 
-/** Turkuaz paneldagi yagona asosiy ish. */
+/**
+ * Bugun qilinadigan yagona ish — sahifa tepasidagi turkuaz panel.
+ *
+ * Yarim qolgan test birinchi turadi; bo'lmasa eng past natijali fan taklif
+ * qilinadi, sababi raqamlarda; hali natijasi yo'q o'quvchiga birinchi testni
+ * tanlash taklif qilinadi. Birinchi ikkisi bir xil shaklda — yorliq, sarlavha,
+ * chiziq, ikki tugma — shunda biri ikkinchisiga o'tganda sahifa sakramaydi.
+ */
 function TodayCard({
   unfinished, subjects, loading, onResume, onPickTest,
 }: {
@@ -117,14 +128,15 @@ function TodayCard({
   let secondary: { label: string; onClick: () => void } | null = null;
 
   if (unfinished) {
+    const total = unfinished.totalQuestions;
     label = 'Davom ettiramiz';
     title = <span className="line-clamp-2">{unfinished.title?.trim() || 'Test'}</span>;
     progress = unfinished.progress;
-    lead = unfinished.totalQuestions > 0 ? (
-      <span className="tabular-nums">
+    lead = total > 0 ? (
+      <span className="tabular-nums shrink-0">
         <span className="r-title" style={{ fontSize: 30, fontWeight: 700 }}>{unfinished.answered}</span>
         <span className="r-title" style={{ fontSize: 16, fontWeight: 600, color: 'var(--r-on-panel2)' }}>
-          {' / '}{unfinished.totalQuestions}
+          {' / '}{total}
         </span>
       </span>
     ) : null;
@@ -135,8 +147,8 @@ function TodayCard({
     const only = subjects.filter((s) => s.total > 0).length === 1;
     label = 'Bugungi tavsiya';
     title = (
-      <span className="flex items-baseline gap-3">
-        <span className="flex-1 min-w-0 truncate">{suggestion.subject}</span>
+      <span className="flex items-baseline" style={{ gap: 12 }}>
+        <span className="flex-1 min-w-0 truncate">{subjectName(suggestion.subject)}</span>
         <span className="tabular-nums shrink-0" style={{ fontSize: 26 }}>{percent}%</span>
       </span>
     );
@@ -172,58 +184,71 @@ function TodayCard({
       className="relative overflow-hidden"
       style={{ borderRadius: 16, background: 'var(--r-panel)', color: 'var(--r-on-panel)', padding: '14px 16px 16px' }}
     >
-      {/* Samarqand koshinidan olingan yulduz — mobil `_TilePainter`. */}
+      {/* Ikkita ichma-ich sakkiz burchakli yulduz — mobil `_TilePainter`. */}
       <svg
-        aria-hidden="true" width="120" height="120" viewBox="0 0 100 100"
-        className="absolute pointer-events-none" style={{ right: -30, top: -24, opacity: 0.12 }}
+        aria-hidden="true" width="120" height="120" viewBox="0 0 120 120"
+        className="absolute pointer-events-none"
+        style={{ right: -30, top: -24, opacity: 0.12, color: 'var(--r-on-panel)' }}
       >
-        <path d="M50 4 61 39 96 50 61 61 50 96 39 61 4 50 39 39Z" fill="none" stroke="currentColor" strokeWidth="1.4" />
-        <path d="M50 22 57 43 78 50 57 57 50 78 43 57 22 50 43 43Z" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <g fill="none" stroke="currentColor" strokeWidth="2.4">
+          <path d="M60.0 4.8 L68.0 40.7 L99.0 21.0 L79.3 52.0 L115.2 60.0 L79.3 68.0 L99.0 99.0 L68.0 79.3 L60.0 115.2 L52.0 79.3 L21.0 99.0 L40.7 68.0 L4.8 60.0 L40.7 52.0 L21.0 21.0 L52.0 40.7 Z" />
+          <path d="M60.0 26.4 L64.8 48.5 L83.8 36.2 L71.5 55.2 L93.6 60.0 L71.5 64.8 L83.8 83.8 L64.8 71.5 L60.0 93.6 L55.2 71.5 L36.2 83.8 L48.5 64.8 L26.4 60.0 L48.5 55.2 L36.2 36.2 L55.2 48.5 Z" />
+        </g>
       </svg>
 
-      <div className="relative flex flex-col gap-3">
-        <div className="flex items-center justify-between" style={{ fontSize: 13, fontWeight: 600 }}>
-          <span style={{ color: 'var(--r-accent)' }}>{label}</span>
-          <span style={{ color: 'var(--r-on-panel2)' }}>{today}</span>
+      <div className="relative flex flex-col">
+        <div className="flex items-center" style={{ gap: 8, fontSize: 13, fontWeight: 600, color: 'var(--r-accent)' }}>
+          <span className="flex-1 min-w-0 truncate">{label}</span>
+          <span className="shrink-0">{today}</span>
         </div>
 
-        <h2 className="r-title" style={{ fontSize: 21, fontWeight: 700, lineHeight: 1.25 }}>{title}</h2>
+        <h2 className="r-title" style={{ fontSize: 21, fontWeight: 700, lineHeight: 1.2, marginTop: 6 }}>
+          {title}
+        </h2>
 
         {progress !== null && (
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center" style={{ gap: 12, marginTop: 10 }}>
             {lead}
-            <span className="flex-1" style={{ height: 8, borderRadius: 4, background: 'rgba(255,255,255,0.18)' }}>
+            <span className="flex-1" style={{ height: 8, borderRadius: 4, background: 'rgba(255,255,255,0.18)', overflow: 'hidden' }}>
               <span
                 className="block"
-                style={{ width: `${Math.round(progress * 100)}%`, height: 8, borderRadius: 4, background: 'var(--r-accent)' }}
+                style={{
+                  width: `${Math.min(100, Math.max(0, Math.round(progress * 100)))}%`,
+                  height: 8, borderRadius: 4, background: 'var(--r-accent)',
+                }}
               />
             </span>
           </div>
         )}
 
-        {caption && <p style={{ fontSize: 13, color: 'var(--r-on-panel2)' }}>{caption}</p>}
+        {caption !== null && (
+          <p style={{ fontSize: 13, color: 'var(--r-on-panel2)', marginTop: progress === null ? 4 : 6 }}>
+            {caption}
+          </p>
+        )}
 
-        <div className="flex gap-2.5 mt-1">
+        <div className="home-today-actions flex" style={{ gap: 8, marginTop: 14 }}>
           <button
             type="button"
             onClick={primary.onClick}
-            className="flex items-center justify-center gap-2"
+            className="flex items-center justify-center"
             style={{
-              flex: 1.4, height: 52, border: 0, borderRadius: 'var(--r-radius-btn)',
+              flex: 1, minWidth: 0, gap: 8, height: 52, border: 0, borderRadius: 12,
               background: 'var(--r-accent)', color: 'var(--r-on-accent)', fontSize: 16, fontWeight: 600,
             }}
           >
-            <Play className="w-4 h-4" fill="currentColor" strokeWidth={0} />
-            {primary.label}
+            <Play className="shrink-0" style={{ width: 22, height: 22 }} fill="currentColor" strokeWidth={0} />
+            <span className="truncate">{primary.label}</span>
           </button>
           {secondary && (
             <button
               type="button"
               onClick={secondary.onClick}
+              className="shrink-0"
               style={{
-                flex: 1, height: 52, borderRadius: 'var(--r-radius-btn)',
-                background: 'transparent', border: '1.5px solid rgba(255,255,255,0.55)',
-                color: 'var(--r-on-panel)', fontSize: 15, fontWeight: 600,
+                height: 52, padding: '0 14px', borderRadius: 12,
+                background: 'transparent', border: '1.5px solid color-mix(in srgb, var(--r-on-panel) 45%, transparent)',
+                color: 'var(--r-on-panel)', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap',
               }}
             >
               {secondary.label}
@@ -232,6 +257,171 @@ function TodayCard({
         </div>
       </div>
     </div>
+  );
+}
+
+/** "Bellashish" va "Testlar bilan ishlash" kartalarining bir qatori. */
+function Row({ leading, title, subtitle, actions, edge = false, last = false }: {
+  leading: React.ReactNode;
+  title: string;
+  subtitle: React.ReactNode;
+  actions: React.ReactNode;
+  /** Chapdagi turkuaz belgi — bu qator birinchi turishini bildiradi. */
+  edge?: boolean;
+  last?: boolean;
+}) {
+  return (
+    <div
+      className="relative"
+      style={{
+        minHeight: 72, padding: '10px 12px', boxSizing: 'border-box',
+        borderBottom: last ? 'none' : '1px solid var(--r-border)',
+      }}
+    >
+      {edge && (
+        <span aria-hidden="true" style={{
+          position: 'absolute', left: 0, top: 10, bottom: 10, width: 3,
+          background: 'var(--r-primary)', borderRadius: '0 3px 3px 0',
+        }} />
+      )}
+
+      <div className="home-row flex items-center" style={{ gap: 8 }}>
+        <div className="flex items-center flex-1 min-w-0" style={{ gap: 12 }}>
+          <span className="flex items-center shrink-0" style={{ width: 52 }}>{leading}</span>
+          <span className="flex-1 min-w-0 flex flex-col">
+            <span className="truncate" style={{
+              fontSize: 16, fontWeight: 600, lineHeight: 1.25, color: 'var(--r-text)',
+            }}>
+              {title}
+            </span>
+            {subtitle}
+          </span>
+        </div>
+        <div className="home-row-actions flex shrink-0" style={{ gap: 6 }}>{actions}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Qator ostidagi yashil "N kishi navbatda": hozir kimdir kutyapti. */
+function LiveNote({ text }: { text: string }) {
+  return (
+    <span className="flex items-center" style={{ gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--r-success)' }}>
+      <span aria-hidden="true" className="shrink-0" style={{ width: 7, height: 7, borderRadius: 999, background: 'var(--r-success)' }} />
+      <span className="truncate">{text}</span>
+    </span>
+  );
+}
+
+function QuietNote({ text }: { text: string }) {
+  return <span className="truncate" style={{ fontSize: 13, color: 'var(--r-text2)' }}>{text}</span>;
+}
+
+/** Qator o'ng tomonidagi tugma: to'ldirilgan, yumshoq yoki chiziqli. */
+function RowButton({ label, kind, onClick }: {
+  label: string;
+  kind: 'fill' | 'soft' | 'line';
+  onClick: () => void;
+}) {
+  const look = {
+    fill: { background: 'var(--r-primary-fill)', color: '#FFFFFF', border: 0 },
+    soft: { background: 'var(--r-tint)', color: 'var(--r-primary)', border: 0 },
+    line: { background: 'transparent', color: 'var(--r-text)', border: '1.5px solid var(--r-outline)' },
+  }[kind];
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        height: 44, padding: '0 12px', borderRadius: 10,
+        fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', ...look,
+      }}
+    >
+      {label}
+    </button>
+  );
+}
+
+/** O'quvchi, noma'lum raqib va ular orasida "VS" — mobil `_Emblem`. */
+function DuelEmblem({ name, imageUrl }: { name: string; imageUrl: string | null }) {
+  const ring = '2px solid var(--r-surface)';
+  return (
+    <span aria-hidden="true" className="relative block shrink-0" style={{ width: 52, height: 38 }}>
+      <span className="absolute flex items-center justify-center" style={{
+        right: 0, top: 0, width: 32, height: 32, borderRadius: 999,
+        background: 'var(--r-acc-tint)', color: 'var(--r-warn)', border: ring,
+        boxSizing: 'border-box', fontSize: 15, fontWeight: 800,
+      }}>
+        ?
+      </span>
+      <span className="absolute flex" style={{ left: 0, top: 0, borderRadius: 999, border: ring }}>
+        <UserAvatar name={name} imageUrl={imageUrl} size={28} />
+      </span>
+      <span className="absolute flex justify-center" style={{ left: 0, right: 0, bottom: 0 }}>
+        <span style={{
+          padding: '0 4px', borderRadius: 5, border: ring, boxSizing: 'border-box',
+          background: 'var(--r-accent)', color: 'var(--r-on-accent)', fontSize: 9, fontWeight: 700,
+        }}>
+          VS
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * "Bellashish" — odamlar bilan o'ynashning ikki yo'li, bitta kartaning ikki
+ * qatori.
+ *
+ * Bellashuv birinchi turadi va yagona to'ldirilgan tugma hamda turkuaz chekka
+ * oladi: u jonli rejim. Musobaqa avval "Kirish" ni taklif qiladi, chunki
+ * ko'pchilik o'quvchi mezbon emas, taklif qilinadi.
+ */
+function CompeteCard({
+  name, imageUrl, duel, onDuel, onJoin, onCreate,
+}: {
+  name: string;
+  imageUrl: string | null;
+  duel: DuelOverview | null;
+  onDuel: () => void;
+  onJoin: () => void;
+  onCreate: () => void;
+}) {
+  const waiting = duel?.waiting ?? 0;
+  const wins = DUEL_RECORDS_SHOWN ? duel?.wins ?? 0 : 0;
+
+  return (
+    <Card padding={0} style={{ overflow: 'hidden' }}>
+      <Row
+        edge
+        leading={<DuelEmblem name={name} imageUrl={imageUrl} />}
+        title="Bellashuv"
+        subtitle={waiting > 0
+          ? <LiveNote text={`${waiting} kishi navbatda`} />
+          : wins > 0 ? <QuietNote text={`${wins} g‘alaba`} /> : null}
+        actions={<RowButton label="Raqib topish" kind="fill" onClick={onDuel} />}
+      />
+      <Row
+        last
+        leading={(
+          <span aria-hidden="true" className="flex items-center justify-center shrink-0" style={{
+            width: 36, height: 36, borderRadius: 10,
+            background: 'var(--r-tint)', color: 'var(--r-primary)',
+          }}>
+            <Users style={{ width: 20, height: 20 }} strokeWidth={1.9} />
+          </span>
+        )}
+        title="Musobaqa"
+        subtitle={<QuietNote text="Do‘stlar bilan, kod orqali" />}
+        actions={(
+          <>
+            <RowButton label="Kirish" kind="soft" onClick={onJoin} />
+            <RowButton label="Yaratish" kind="line" onClick={onCreate} />
+          </>
+        )}
+      />
+    </Card>
   );
 }
 
@@ -252,26 +442,34 @@ function WorkRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-3 w-full text-left"
-      style={{ padding: '13px 0', borderBottom: last ? 'none' : '1px solid var(--r-border)' }}
+      aria-label={`${title}, ${subtitle}${count === undefined ? '' : `, ${count} ta`}`}
+      className="flex items-center w-full text-left"
+      style={{
+        gap: 12, minHeight: 58, padding: '8px 0',
+        borderBottom: last ? 'none' : '1px solid var(--r-border)',
+      }}
     >
       <span
+        aria-hidden="true"
         className="flex items-center justify-center shrink-0"
         style={{
-          width: 44, height: 44, borderRadius: 'var(--r-radius-btn)',
+          width: 36, height: 36, borderRadius: 10,
           background: danger ? 'var(--r-err-tint)' : 'var(--r-tint)',
           color: danger ? 'var(--r-error)' : 'var(--r-primary)',
         }}
       >
         {icon}
       </span>
-      <span className="flex-1 min-w-0 flex flex-col" style={{ gap: 3 }}>
-        <span className="flex items-center gap-2" style={{ fontSize: 15, fontWeight: 700, color: 'var(--r-text)' }}>
-          {title}
-          {tag && (
-            <span style={{
-              fontSize: 11, fontWeight: 700, color: 'var(--r-primary)',
-              border: '1.5px solid var(--r-primary)', borderRadius: 6, padding: '1px 5px',
+
+      <span className="flex-1 min-w-0 flex flex-col">
+        <span className="flex items-center" style={{ gap: 6 }}>
+          <span className="truncate" style={{ fontSize: 15.5, fontWeight: 600, color: 'var(--r-text)' }}>
+            {title}
+          </span>
+          {tag !== undefined && (
+            <span className="shrink-0" style={{
+              fontSize: 11, fontWeight: 600, color: 'var(--r-primary)',
+              border: '1px solid var(--r-primary)', borderRadius: 6, padding: '0 6px',
             }}>
               {tag}
             </span>
@@ -279,175 +477,100 @@ function WorkRow({
         </span>
         <span className="truncate" style={{ fontSize: 13, color: 'var(--r-text2)' }}>{subtitle}</span>
       </span>
-      {count !== undefined && (
-        <span
-          className="shrink-0 tabular-nums flex items-center justify-center"
-          style={{
-            minWidth: 24, height: 24, padding: '0 7px', borderRadius: 'var(--r-radius-pill)',
-            background: 'var(--r-error)', color: '#FFFFFF', fontSize: 12, fontWeight: 700,
-          }}
-        >
+
+      {count === undefined ? (
+        <ChevronRight className="shrink-0" strokeWidth={2} style={{ width: 20, height: 20, color: 'var(--r-text2)' }} />
+      ) : (
+        <span className="r-title tabular-nums shrink-0" style={{
+          fontSize: 20, fontWeight: 700, color: 'var(--r-error)',
+        }}>
           {count}
         </span>
       )}
-      <ChevronRight className="w-4.5 h-4.5 shrink-0" style={{ color: 'var(--r-outline)', width: 18, height: 18 }} />
     </button>
   );
 }
 
 /**
- * Bellashish — bitta karta, ikkita 72 px qator (mobil `CompeteCard`).
+ * Test yaratish, xatolar banki va o'tgan natijalar — bitta kartaning qatorlari.
  *
- * Bellashuv birinchi turadi va yagona to'ldirilgan tugma hamda turkuaz
- * chekka oladi: u jonli rejim. Musobaqa avval "Kirish" ni taklif qiladi,
- * chunki ko'pchilik o'quvchi mezbon emas, taklif qilinadi.
+ * Har bir qator ichida nima borligini bir necha so'zda aytadi — son yoki holat.
+ * Xatolar banki bo'sh bo'lsa, qatori umuman chiqmaydi.
  */
-function CompeteCard({
-  duel, onDuel, onJoin, onCreate,
+function WorkList({
+  mistakes, attempts, onCreate, onMistakes, onResults,
 }: {
-  duel: DuelOverview | null;
-  onDuel: () => void;
-  onJoin: () => void;
+  mistakes: MistakeOverview | null;
+  attempts: number | null;
   onCreate: () => void;
+  onMistakes: () => void;
+  onResults: () => void;
 }) {
-  const { user } = useCurrentUser();
-  const profile = user ? toDisplayProfile(user) : null;
-  const name = profile?.fullName ?? '';
-  const waiting = duel?.waiting ?? 0;
-  const wins = duel?.wins ?? 0;
-
-  const button = (label: string, kind: 'fill' | 'soft' | 'line', onClick: () => void) => {
-    const look = {
-      fill: { background: 'var(--r-primary-fill)', color: '#FFFFFF', border: 'none' },
-      soft: { background: 'var(--r-tint)', color: 'var(--r-primary)', border: 'none' },
-      line: { background: 'transparent', color: 'var(--r-text)', border: '1.5px solid var(--r-outline)' },
-    }[kind];
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        className="shrink-0"
-        style={{
-          height: 44, padding: '0 12px', borderRadius: 10,
-          fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', ...look,
-        }}
-      >
-        {label}
-      </button>
-    );
-  };
+  const bank = mistakes !== null && mistakes.total > 0 ? mistakes : null;
 
   return (
-    <Card padding={0}>
-      {/* Bellashuv */}
-      <div className="relative flex items-center gap-3" style={{ minHeight: 72, padding: '10px 12px' }}>
-        <span
-          aria-hidden="true"
-          className="absolute"
-          style={{ left: 0, top: 10, bottom: 10, width: 3, background: 'var(--r-primary)', borderRadius: '0 3px 3px 0' }}
+    <Card padding="0 12px">
+      <WorkRow
+        icon={<FilePlus2 style={{ width: 20, height: 20 }} strokeWidth={1.8} />}
+        title="Test yaratish"
+        tag="AI"
+        subtitle="PDF yoki mavzudan"
+        onClick={onCreate}
+      />
+      {bank !== null && (
+        <WorkRow
+          danger
+          icon={<RotateCcw style={{ width: 20, height: 20 }} strokeWidth={1.9} />}
+          title="Xatolarim"
+          subtitle={bank.due > 0 ? 'Bugun takrorlash kerak' : `${bank.total} ta savol saqlangan`}
+          // Tinch kunga son qo'yilmaydi: bo'sh navbatdagi nishon ish bordek ko'rinadi.
+          count={bank.due > 0 ? bank.due : undefined}
+          onClick={onMistakes}
         />
-        <DuelEmblem name={name} imageUrl={profile?.profileImage ?? null} />
-        <span className="flex-1 min-w-0 flex flex-col" style={{ gap: 2 }}>
-          <span className="truncate" style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.25, color: 'var(--r-text)' }}>Bellashuv</span>
-          {waiting > 0 ? (
-            <span className="flex items-center gap-1.5 truncate" style={{ fontSize: 13, fontWeight: 600, color: 'var(--r-success)' }}>
-              <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--r-success)' }} />
-              {waiting} kishi navbatda
-            </span>
-          ) : wins > 0 ? (
-            <span className="truncate" style={{ fontSize: 13, color: 'var(--r-text2)' }}>{wins} g&rsquo;alaba</span>
-          ) : null}
-        </span>
-        {button('Raqib topish', 'fill', onDuel)}
-      </div>
-
-      <div style={{ height: 1, background: 'var(--r-border)', margin: '0 12px' }} />
-
-      {/* Musobaqa */}
-      <div className="flex items-center gap-3" style={{ minHeight: 72, padding: '10px 12px' }}>
-        <span
-          className="flex items-center justify-center shrink-0"
-          style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--r-tint)', color: 'var(--r-primary)' }}
-        >
-          <Users className="w-5 h-5" strokeWidth={1.8} />
-        </span>
-        <span className="flex-1 min-w-0 flex flex-col" style={{ gap: 2 }}>
-          <span className="truncate" style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.25, color: 'var(--r-text)' }}>Musobaqa</span>
-          <span className="truncate" style={{ fontSize: 13, color: 'var(--r-text2)' }}>Do&rsquo;stlar bilan, kod orqali</span>
-        </span>
-        <span className="flex gap-1.5 shrink-0">
-          {button('Kirish', 'soft', onJoin)}
-          {button('Yaratish', 'line', onCreate)}
-        </span>
-      </div>
+      )}
+      <WorkRow
+        last
+        icon={<History style={{ width: 20, height: 20 }} strokeWidth={1.9} />}
+        title="Natijalar"
+        subtitle={attempts === null ? 'Barcha urinishlaringiz' : `${attempts} ta urinish`}
+        onClick={onResults}
+      />
     </Card>
   );
 }
 
-/** O'quvchi, noma'lum raqib va ular orasida "VS" — mobil `_Emblem`. */
-function DuelEmblem({ name, imageUrl }: { name: string; imageUrl: string | null }) {
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((p) => p[0] ?? '').join('').toUpperCase();
-  const ring = '2px solid var(--r-surface)';
-
-  return (
-    <span aria-hidden="true" className="relative shrink-0 block" style={{ width: 52, height: 38 }}>
-      <span
-        className="absolute flex items-center justify-center"
-        style={{ right: 0, top: 0, width: 32, height: 32, borderRadius: '50%', background: 'var(--r-acc-tint)', color: 'var(--r-warn)', border: ring, fontSize: 15, fontWeight: 700 }}
-      >
-        ?
-      </span>
-      {imageUrl ? (
-        <img src={imageUrl} alt="" className="absolute object-cover" style={{ left: 0, top: 0, width: 28, height: 28, borderRadius: '50%', border: ring }} />
-      ) : (
-        <span
-          className="absolute flex items-center justify-center"
-          style={{ left: 0, top: 0, width: 28, height: 28, borderRadius: '50%', background: name ? avatarHue(name) : 'var(--r-avatar)', color: '#FFFFFF', border: ring, fontSize: 11, fontWeight: 700 }}
-        >
-          {initials}
-        </span>
-      )}
-      <span
-        className="absolute flex items-center justify-center"
-        style={{ left: '50%', bottom: 0, transform: 'translateX(-50%)', padding: '0 4px', borderRadius: 5, background: 'var(--r-accent)', color: 'var(--r-on-accent)', border: ring, fontSize: 9, fontWeight: 700 }}
-      >
-        VS
-      </span>
-    </span>
-  );
-}
-
-/** Bitta fan natijasi — mobil `_SubjectRow`. */
-function SubjectRow({
-  subject, first, onPractise,
-}: {
+/** Fanning natijasi va to'g'ridan-to'g'ri mashqqa yo'l — mobil `SubjectResults`. */
+function SubjectRow({ subject, onPractise }: {
   subject: SubjectStats;
-  first: boolean;
   onPractise: () => void;
 }) {
   const percent = Math.round(subject.percent);
+  const name = subjectName(subject.subject);
 
   return (
-    <div style={{ borderTop: first ? 'none' : '1px solid var(--r-border)', padding: '10px 4px 0 12px' }}>
-      <div className="flex items-baseline gap-3" style={{ paddingRight: 8 }}>
+    <div style={{ padding: '10px 4px 0 12px' }}>
+      <div className="flex items-baseline" style={{ gap: 12, paddingRight: 8 }}>
         <span className="flex-1 min-w-0 truncate" style={{ fontSize: 15.5, fontWeight: 600, color: 'var(--r-text)' }}>
-          {subject.subject}
+          {name}
         </span>
         <span className="tabular-nums shrink-0" style={{ fontSize: 15.5, fontWeight: 600, color: 'var(--r-text)' }}>
           {percent}%
         </span>
       </div>
+
       <div style={{ marginTop: 7, marginRight: 8, height: 8, borderRadius: 4, background: 'var(--r-tint)', overflow: 'hidden' }}>
         <div style={{ width: `${Math.min(100, Math.max(0, percent))}%`, height: 8, background: 'var(--r-primary)' }} />
       </div>
-      <div className="flex items-center gap-2">
+
+      <div className="flex items-center" style={{ gap: 8 }}>
         <span className="flex-1 min-w-0 tabular-nums" style={{ fontSize: 13, color: 'var(--r-text2)' }}>
           {subject.correct} / {subject.total} to&rsquo;g&rsquo;ri
         </span>
         <button
           type="button"
           onClick={onPractise}
-          aria-label={`${subject.subject}, ${percent} foiz, ${subject.total} tadan ${subject.correct} to'g'ri. Mashq qilish`}
+          aria-label={`${name}, ${percent} foiz, ${subject.total} tadan ${subject.correct} to'g'ri. Mashq qilish`}
+          className="shrink-0"
           style={{
             minWidth: 48, minHeight: 44, padding: '0 8px', background: 'none', border: 0,
             color: 'var(--r-primary)', fontSize: 13, fontWeight: 600,
@@ -462,6 +585,8 @@ function SubjectRow({
 
 export function StudentHomePage() {
   const navigate = useNavigate();
+  const { user } = useCurrentUser();
+  const profile = user ? toDisplayProfile(user) : null;
   const { subjects, subjectsLoading, subjectsError, unfinished, mistakes, attempts, duel } = useHome();
 
   // Mobil `_startTest`: sheet ochiladi, sessiya yaratilgach o'yin ekraniga
@@ -469,14 +594,11 @@ export function StudentHomePage() {
   const [startFor, setStartFor] = useState<{ subject: string | null } | null>(null);
   const pickTest = (subject?: string) => setStartFor({ subject: subject ?? null });
 
-  // Xatolar banki bo'sh bo'lsa qatori umuman chiqmaydi (mobil `WorkList`).
-  const showMistakes = mistakes !== null && mistakes.total > 0;
-
   return (
-    <Content width="content" className="py-4 pb-10">
-      <div className="flex flex-col" style={{ gap: 12 }}>
-        <HelloRow />
+    <Content width="content" className="pt-1 pb-7">
+      <HelloRow />
 
+      <div style={{ marginTop: 12 }}>
         <TodayCard
           unfinished={unfinished}
           subjects={subjects}
@@ -484,78 +606,58 @@ export function StudentHomePage() {
           onResume={(sessionId) => navigate(`/student/test-taking/${sessionId}`)}
           onPickTest={pickTest}
         />
-
-        {/* ── Bellashish ─────────────────────────────── */}
-        <SectionHeading>Bellashish</SectionHeading>
-        <CompeteCard
-          duel={duel}
-          onDuel={() => navigate('/student/duel')}
-          onJoin={() => navigate('/student/competition?join=1')}
-          onCreate={() => navigate('/student/competition')}
-        />
-
-        {/* ── Testlar bilan ishlash ──────────────────── */}
-        <SectionHeading>Testlar bilan ishlash</SectionHeading>
-        <Card padding="0 12px">
-          <WorkRow
-            icon={<FilePlus2 className="w-5 h-5" strokeWidth={1.8} />}
-            title="Test yaratish"
-            tag="AI"
-            subtitle="PDF yoki mavzudan"
-            onClick={() => navigate('/student/quiz/new')}
-          />
-          {showMistakes && (
-            <WorkRow
-              icon={<RotateCcw className="w-5 h-5" strokeWidth={1.9} />}
-              danger
-              title="Xatolarim"
-              subtitle={mistakes.due > 0 ? 'Bugun takrorlash kerak' : `${mistakes.total} ta savol saqlangan`}
-              // Bo'sh navbatga nishon qo'yilmaydi — u ish bordek ko'rinadi.
-              count={mistakes.due > 0 ? mistakes.due : undefined}
-              onClick={() => navigate('/student/mistakes')}
-            />
-          )}
-          <WorkRow
-            icon={<History className="w-5 h-5" strokeWidth={1.9} />}
-            title="Natijalar"
-            subtitle={attempts === null ? 'Barcha urinishlaringiz' : `${attempts} ta urinish`}
-            onClick={() => navigate('/student/results')}
-            last
-          />
-        </Card>
-
-        {/* ── Fanlarim ───────────────────────────────── */}
-        <SectionHeading action={subjects.length > 0 ? { label: 'Statistika', onClick: () => navigate('/student/statistics') } : undefined}>
-          Fanlarim
-        </SectionHeading>
-
-        {subjectsError ? (
-          <ErrorBanner>{subjectsError}</ErrorBanner>
-        ) : subjectsLoading && subjects.length === 0 ? (
-          <Card padding={14}>
-            <div className="flex flex-col gap-3">
-              {[0, 1, 2].map((i) => <Skeleton key={i} height={44} radius={12} />)}
-            </div>
-          </Card>
-        ) : subjects.length === 0 ? (
-          <Card padding="16px 14px">
-            <p style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--r-text2)' }}>
-              Hali natija yo'q. Birinchi testdan keyin har bir fan bo'yicha o'sishingiz shu yerda chiqadi.
-            </p>
-          </Card>
-        ) : (
-          <Card padding={0}>
-            {subjects.map((subject, index) => (
-              <SubjectRow
-                key={subject.subject}
-                subject={subject}
-                first={index === 0}
-                onPractise={() => pickTest(subject.subject)}
-              />
-            ))}
-          </Card>
-        )}
       </div>
+
+      {/* ── Bellashish ─────────────────────────────── */}
+      <SectionHeading>Bellashish</SectionHeading>
+      <CompeteCard
+        name={profile?.fullName ?? ''}
+        imageUrl={profile?.profileImage ?? null}
+        duel={duel}
+        onDuel={() => navigate('/student/duel')}
+        onJoin={() => navigate('/student/competition?join=1')}
+        onCreate={() => navigate('/student/competition')}
+      />
+
+      {/* ── Testlar bilan ishlash ──────────────────── */}
+      <SectionHeading>Testlar bilan ishlash</SectionHeading>
+      <WorkList
+        mistakes={mistakes}
+        attempts={attempts}
+        onCreate={() => navigate('/student/quiz/new')}
+        onMistakes={() => navigate('/student/mistakes')}
+        onResults={() => navigate('/student/results')}
+      />
+
+      {/* ── Fanlarim ───────────────────────────────── */}
+      <SectionHeading action={subjects.length > 0 ? { label: 'Statistika', onClick: () => navigate('/student/statistics') } : undefined}>
+        Fanlarim
+      </SectionHeading>
+
+      {subjectsError !== null ? (
+        <ErrorBanner>{subjectsError}</ErrorBanner>
+      ) : subjectsLoading && subjects.length === 0 ? (
+        <Card padding={14}>
+          <div className="flex flex-col gap-3">
+            {[0, 1, 2].map((i) => <Skeleton key={i} height={44} radius={12} />)}
+          </div>
+        </Card>
+      ) : subjects.length === 0 ? (
+        <Card padding="16px 14px">
+          <p style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--r-text2)' }}>
+            Hali natija yo'q. Birinchi testdan keyin har bir fan bo'yicha o'sishingiz shu yerda chiqadi.
+          </p>
+        </Card>
+      ) : (
+        <Card padding={0}>
+          {subjects.map((subject, index) => (
+            <div key={subject.subject}>
+              {index > 0 && <span className="block" style={{ height: 1, margin: '0 12px', background: 'var(--r-border)' }} />}
+              <SubjectRow subject={subject} onPractise={() => pickTest(subject.subject)} />
+            </div>
+          ))}
+        </Card>
+      )}
 
       <StartTestSheet
         open={startFor !== null}

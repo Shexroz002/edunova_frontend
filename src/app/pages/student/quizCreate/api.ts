@@ -24,7 +24,12 @@ export interface QuizJob {
   status: JobStatus;
   /** 0–100. **Yiqilganda ham 100** bo'ladi, shuning uchun undan muvaffaqiyat chiqarilmaydi. */
   progress: number;
-  /** Backend yozgan o'zbekcha matn — ko'rsatish xavfsiz. */
+  /**
+   * Backend yozgan o'zbekcha matn. Ekranda **ko'rsatilmaydi**: unda AI
+   * xizmatining nomi bor ("PDF Mistral serveriga yuklanmoqda", "AI provider
+   * tayyorlanmoqda: gemini"). Undan faqat qayta urinish bo'layotgani
+   * o'qiladi — mobil `job_stage.dart`.
+   */
   message: string | null;
   /** Faqat `completed` bo'lganda to'ladi. */
   quizId: number | null;

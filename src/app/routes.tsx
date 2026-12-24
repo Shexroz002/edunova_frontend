@@ -37,6 +37,7 @@ import { StudentStatisticsPage } from './pages/student/stats/StudentStatisticsPa
 import { StudentProfilePage } from './pages/student/profile/StudentProfilePage';
 import { StudentResultsPage } from './pages/student/results/StudentResultsPage';
 import { QuizDetailPage as StudentQuizDetailPage } from './pages/student/tests/QuizDetailPage';
+import { QuestionEditPage } from './pages/student/questionEdit/QuestionEditPage';
 import { StudentCompetitionPage } from './pages/student/competition/CompetitionCreatePage';
 import { StudentWaitingRoomPage } from './pages/student/competition/StudentWaitingRoomPage';
 import { PlayPage } from './pages/student/play/PlayPage';
@@ -86,6 +87,16 @@ function ThemedPlayPage() {
       <ThemeProvider defaultRole="schoolboy">
         <RegistonPage>
           <PlayPage />
+        </RegistonPage>
+      </ThemeProvider>
+  );
+}
+
+function ThemedQuestionEditPage() {
+  return (
+      <ThemeProvider defaultRole="schoolboy">
+        <RegistonPage>
+          <QuestionEditPage />
         </RegistonPage>
       </ThemeProvider>
   );
@@ -194,6 +205,13 @@ export const router = createBrowserRouter([
         // qobig'isiz chiziladi (mobil `duel_screen.dart`).
         path: '/student/duel/:subject',
         Component: ThemedDuelPage,
+      },
+      {
+        // Savol tahriri ham qobiqdan tashqarida: mobilda ham tab paneli
+        // yo'q, va tab bosilishi saqlanmagan o'zgarish ogohlantirishini
+        // chetlab o'tardi (`question_edit_screen.dart`).
+        path: '/student/questions/:id/edit',
+        Component: ThemedQuestionEditPage,
       },
       {
         path: '/student',

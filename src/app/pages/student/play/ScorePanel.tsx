@@ -161,17 +161,21 @@ function SplitBar({
 function Stat({ label, value, dot }: { label: string; value: string; dot?: string }) {
   return (
     <div className="flex-1 min-w-0" style={{
-      padding: '9px 8px 9px 10px', borderRadius: 12,
+      padding: '9px 7px', borderRadius: 14,
       background: 'color-mix(in srgb, var(--r-on-panel) 10%, transparent)',
     }}>
-      <div className="r-title tabular-nums truncate" style={{
-        fontSize: 20, fontWeight: 700, color: 'var(--r-on-panel)',
+      <div className="r-title tabular-nums" style={{
+        fontSize: 18, fontWeight: 700, lineHeight: 1.15, color: 'var(--r-on-panel)',
       }}>
         {value}
       </div>
-      <div className="flex items-center" style={{ gap: 5 }}>
-        {dot && <span className="shrink-0" style={{ width: 7, height: 7, borderRadius: 999, background: dot }} />}
-        <span className="truncate" style={{ fontSize: 13, color: 'var(--r-on-panel2)' }}>{label}</span>
+      <div className="flex items-start" style={{ gap: 5, marginTop: 2 }}>
+        {dot && (
+          <span className="shrink-0" style={{
+            width: 7, height: 7, borderRadius: 999, background: dot, marginTop: 5,
+          }} />
+        )}
+        <span style={{ fontSize: 12, lineHeight: 1.25, color: 'var(--r-on-panel2)' }}>{label}</span>
       </div>
     </div>
   );

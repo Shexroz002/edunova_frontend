@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ArrowLeft, ChevronRight, HelpCircle, Play } from 'lucide-react';
+import { subjectName, subjectStyle } from '../../../lib/subject';
 import {
   Button, Card, Content, EmptyState, ErrorView, LoadingView, MathText, Modal,
   OptionCard, SectionHeading,
@@ -119,7 +120,15 @@ export function QuizDetailPage() {
             number={preview?.number ?? 0}
             canEdit={quiz.canEdit}
             onClose={() => setPreview(null)}
-            onEdit={(questionId) => navigate(`/student/questions/${questionId}/edit`)}
+            onEdit={(questionId) => {
+              // Raqam query'da ketadi (mobil `?n=`), shunda sahifa yangilansa
+              // yoki havola to'g'ridan-to'g'ri ochilsa ham yo'qolmaydi.
+              const n = preview?.number;
+              navigate(
+                `/student/questions/${questionId}/edit${n ? `?n=${n}` : ''}`,
+                { state: { number: n ?? null } },
+              );
+            }}
           />
         </>
       )}
@@ -129,7 +138,8 @@ export function QuizDetailPage() {
 
 /** Turkuaz paneldagi test: fan, nomi, nimadan iborat, qiyinlik taqsimoti. */
 function Hero({ quiz, onStart }: { quiz: QuizDetail; onStart: () => void }) {
-  const subject = quiz.subject?.trim();
+  const subject = subjectName(quiz.subject);
+  const SubjectIcon = subjectStyle(quiz.subject).icon;
   const meta = [
     `${quiz.questions.length} ta savol`,
     quiz.source !== 'unknown' ? sourceLabel(quiz.source) : null,
@@ -139,8 +149,9 @@ function Hero({ quiz, onStart }: { quiz: QuizDetail; onStart: () => void }) {
 
   return (
     <div style={{ padding: '14px 16px 16px', borderRadius: 16, background: 'var(--r-panel)', color: 'var(--r-on-panel)' }}>
-      <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--r-accent)' }}>
-        {subject || "Fan ko'rsatilmagan"}
+      <p className="flex items-center" style={{ gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--r-accent)' }}>
+        <SubjectIcon aria-hidden="true" className="shrink-0" style={{ width: 16, height: 16 }} strokeWidth={2} />
+        <span className="truncate">{subject === '' ? "Fan ko'rsatilmagan" : subject}</span>
       </p>
       <h2 className="r-title" style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.25, marginTop: 6 }}>
         {quiz.title}

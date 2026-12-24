@@ -1,5 +1,6 @@
 import { Bolt, List, Lock, Timer, Users, X } from 'lucide-react';
 import { CheckCircle2 } from 'lucide-react';
+import { DUEL_RECORDS_SHOWN } from '../../../lib/features';
 import { subjectName, subjectStyle } from '../../../lib/subject';
 import { displayName, playerSubtitle, type DuelPlayer } from './api';
 import { SearchBackdrop, SearchRadar, STAGE, StageAvatar, useNow } from './stage';
@@ -250,9 +251,13 @@ function QueueCandidates({ candidates, pickAt, pickedId, now }: {
         {candidates.map((player) => {
           const isPicked = player.userId === pickedId;
           const dimmed = picked && !isPicked;
-          const record = player.games === 0
-            ? 'Birinchi bellashuvi'
-            : `${player.games} bellashuv · ${player.wins} g‘alaba`;
+          // Statistika yashirilganda qator umuman chiqmaydi
+          // (mobil `queue_candidates.dart`).
+          const record = !DUEL_RECORDS_SHOWN
+            ? ''
+            : player.games === 0
+              ? 'Birinchi bellashuvi'
+              : `${player.games} bellashuv · ${player.wins} g‘alaba`;
           const subtitle = playerSubtitle(player);
 
           return (
@@ -284,11 +289,13 @@ function QueueCandidates({ candidates, pickAt, pickedId, now }: {
                     {subtitle}
                   </p>
                 )}
-                <p className="truncate" style={{
-                  fontSize: 12, fontWeight: 600, color: 'var(--r-warn)', marginTop: 2,
-                }}>
-                  {record}
-                </p>
+                {record !== '' && (
+                  <p className="truncate" style={{
+                    fontSize: 12, fontWeight: 600, color: 'var(--r-warn)', marginTop: 2,
+                  }}>
+                    {record}
+                  </p>
+                )}
               </div>
               {isPicked && (
                 <span className="flex items-center shrink-0" style={{

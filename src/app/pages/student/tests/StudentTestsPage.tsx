@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { BookOpen, Play, Plus, Search } from 'lucide-react';
+import { BookOpen, Lock, Play, Plus, Search } from 'lucide-react';
 import {
   Button, Card, Content, EmptyState, ErrorBanner, Skeleton,
 } from '../../../components/registon';
+import { subjectName, subjectStyle } from '../../../lib/subject';
 import { fetchQuizPage, suggestedMinutes, type QuizSummary } from './startTestApi';
 import { StartTestSheet } from './StartTestSheet';
 import { SystemQuizNotice } from './SystemQuizNotice';
@@ -178,21 +179,31 @@ function QuizRow({
   // Savollari hali tayyor bo'lmagan testni ishlab bo'lmaydi.
   const ready = quiz.questionCount > 0;
 
+  // Bitta rang: fanning o'z belgisi, turkuazda — mobil `QuizRow`.
+  const Icon = subjectStyle(quiz.subject).icon;
+
+  const subject = subjectName(quiz.subject);
   const meta = [
-    quiz.subject?.trim() || null,
+    subject === '' ? null : subject,
     ready ? `${quiz.questionCount} savol` : "savol yo'q",
     ready ? `~${suggestedMinutes(quiz)} daqiqa` : null,
   ].filter(Boolean).join(', ');
 
   return (
     <Card padding={12} style={{ opacity: ready ? 1 : 0.6 }}>
-      <div className="flex items-center gap-3">
-        <button type="button" onClick={onOpen} className="flex items-center gap-3 flex-1 min-w-0 text-left">
+      <div className="flex items-center" style={{ gap: 9 }}>
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex items-center flex-1 min-w-0 text-left"
+          style={{ gap: 11 }}
+        >
           <span
+            aria-hidden="true"
             className="flex items-center justify-center shrink-0"
             style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--r-tint)', color: 'var(--r-primary)' }}
           >
-            <BookOpen className="w-5 h-5" strokeWidth={1.9} />
+            <Icon style={{ width: 20, height: 20 }} strokeWidth={1.9} />
           </span>
           <span className="flex-1 min-w-0 flex flex-col" style={{ gap: 4 }}>
             <span className="line-clamp-2" style={{ fontSize: 15.5, fontWeight: 600, lineHeight: 1.3, color: 'var(--r-text)' }}>
@@ -223,14 +234,26 @@ function QuizRow({
           aria-label={ready ? `${quiz.title} — boshlash` : "Savollar hali tayyor emas"}
           className="flex items-center justify-center shrink-0"
           style={{
-            width: 44, height: 44, borderRadius: 'var(--r-radius-btn)',
-            background: ready ? 'var(--r-tint)' : 'transparent',
-            color: ready ? 'var(--r-primary)' : 'var(--r-text2)',
-            border: ready ? 'none' : '1px solid var(--r-border)',
+            // Ko'rinadigan kvadrat 40 px, bosiladigan maydon esa 44 — mobilda
+            // ham shunday, shunda barmoq uchun joy yetadi.
+            width: 44, height: 44, padding: 0, border: 0, background: 'transparent',
             cursor: ready ? 'pointer' : 'not-allowed',
           }}
         >
-          <Play className="w-5 h-5" fill={ready ? 'currentColor' : 'none'} strokeWidth={ready ? 0 : 1.9} />
+          <span
+            className="flex items-center justify-center"
+            style={{
+              width: 40, height: 40, borderRadius: 10,
+              background: ready ? 'var(--r-primary-fill)' : 'transparent',
+              color: ready ? '#FFFFFF' : 'var(--r-text2)',
+              border: ready ? 'none' : '1.5px solid var(--r-outline)',
+              boxSizing: 'border-box',
+            }}
+          >
+            {ready
+              ? <Play style={{ width: 21, height: 21 }} fill="currentColor" strokeWidth={0} />
+              : <Lock style={{ width: 17, height: 17 }} strokeWidth={2} />}
+          </span>
         </button>
       </div>
     </Card>

@@ -292,7 +292,7 @@ function Summary({ count, average, best }: {
       aria-label={`O‘rtacha ball ${formatPercent(average)}, eng yuqori ${formatPercent(best)}, ${count} ta test. Statistikani ochish`}
       className="relative w-full overflow-hidden flex items-center text-left"
       style={{
-        gap: 8, padding: '14px 14px 14px 18px', borderRadius: 20,
+        gap: 10, padding: '16px 16px 16px 18px', borderRadius: 22,
         background: 'var(--r-panel)', color: 'var(--r-on-panel)', border: 0,
       }}
     >
@@ -324,7 +324,9 @@ function Summary({ count, average, best }: {
 function Figure({ label, value, color }: { label: string; value: string; color: string }) {
   return (
     <span className="relative flex-1 min-w-0 flex flex-col">
-      <span className="truncate" style={{ fontSize: 13, color: 'var(--r-on-panel2)' }}>{label}</span>
+      {/* Tor ekranda "O'rtacha ball" kesilib qolmasin — kanvasdagidek 12px
+          va ikki qatorga sig'adi. */}
+      <span style={{ fontSize: 12, lineHeight: 1.25, color: 'var(--r-on-panel2)' }}>{label}</span>
       <span className="r-title tabular-nums truncate" style={{ fontSize: 26, fontWeight: 700, color }}>
         {value}
       </span>
@@ -336,7 +338,7 @@ function Figure({ label, value, color }: { label: string; value: string; color: 
 function SortRow({ sort, onSelect }: { sort: ResultSort; onSelect: (value: ResultSort) => void }) {
   return (
     <div className="flex" style={{
-      gap: 4, padding: 4, borderRadius: 16, background: 'var(--r-tint)', marginTop: 12,
+      gap: 4, padding: 4, borderRadius: 14, background: 'var(--r-tint)', marginTop: 12,
     }}>
       {(['recent', 'best', 'worst'] as const).map((option) => {
         const selected = option === sort;
@@ -348,13 +350,13 @@ function SortRow({ sort, onSelect }: { sort: ResultSort; onSelect: (value: Resul
             onClick={() => onSelect(option)}
             className="flex-1 flex items-center justify-center min-w-0"
             style={{
-              height: 44, borderRadius: 12, border: 0,
+              height: 40, borderRadius: 10, border: 0,
               background: selected ? 'var(--r-surface)' : 'transparent',
               boxShadow: selected ? '0 1px 2px color-mix(in srgb, var(--r-text) 20%, transparent)' : 'none',
             }}
           >
             <span className="truncate" style={{
-              padding: '0 6px', fontSize: 15, fontWeight: 600,
+              padding: '0 6px', fontSize: 13, fontWeight: 700,
               color: selected ? 'var(--r-primary)' : 'var(--r-text2)',
             }}>
               {SORT_LABELS[option]}

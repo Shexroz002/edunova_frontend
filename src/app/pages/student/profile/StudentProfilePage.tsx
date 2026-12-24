@@ -9,6 +9,7 @@ import { clearStoredAuthSession } from '../../../lib/auth';
 import { clearCurrentUserCache, useCurrentUser, type CurrentUser } from '../../../lib/currentUser';
 import { avatarHue } from '../../../lib/registon';
 import { subjectStyle } from '../../../lib/subject';
+import { DUEL_RECORDS_SHOWN } from '../../../lib/features';
 import { fetchDuelOverview } from '../home/api';
 import { fetchOverall } from '../stats/api';
 import { fetchFriendsCount } from './api';
@@ -184,19 +185,23 @@ function Hero({ user, onEdit, sessions, duels, duelWins, friends }: {
 
       <div
         className="flex items-stretch"
-        aria-label={`${n(sessions)} ta sessiya, ${n(duels)} ta bellashuv${duelWins === null ? '' : `, ${duelWins} g‘alaba`}, ${n(friends)} ta do‘st`}
+        aria-label={`${n(sessions)} ta sessiya, ${DUEL_RECORDS_SHOWN ? `${n(duels)} ta bellashuv${duelWins === null ? '' : `, ${duelWins} g‘alaba`}, ` : ''}${n(friends)} ta do‘st`}
         style={{
           padding: '10px 4px', borderRadius: 16, marginTop: 16,
           background: 'color-mix(in srgb, var(--r-on-panel) 10%, transparent)',
         }}
       >
         <Count value={n(sessions)} label="Sessiya" />
-        <Divider />
-        <Count
-          value={n(duels)}
-          extra={duelWins === null ? undefined : `/ ${duelWins} g‘alaba`}
-          label="Bellashuv"
-        />
+        {DUEL_RECORDS_SHOWN && (
+          <>
+            <Divider />
+            <Count
+              value={n(duels)}
+              extra={duelWins === null ? undefined : `/ ${duelWins} g‘alaba`}
+              label="Bellashuv"
+            />
+          </>
+        )}
         <Divider />
         <Count value={n(friends)} label="Do‘st" />
       </div>

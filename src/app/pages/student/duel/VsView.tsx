@@ -1,3 +1,4 @@
+import { DUEL_RECORDS_SHOWN } from '../../../lib/features';
 import { displayName, shortName, type DuelIntro, type DuelPlayer } from './api';
 import { STAGE, StageAvatar, VsBackground, VsBadge, useNow } from './stage';
 
@@ -98,9 +99,12 @@ export function VsView({ intro }: { intro: DuelIntro }) {
  */
 function Player({ player, me }: { player: DuelPlayer; me: boolean }) {
   // "42-maktab · 3 g'alaba", birinchisidan oldin "birinchi bellashuv".
+  // Statistika yashirilganda faqat maktab qoladi (mobil `vs_player.dart`).
   const record = [
     player.schoolName?.trim() ? player.schoolName.trim() : null,
-    player.games === 0 ? 'birinchi bellashuv' : `${player.wins} g‘alaba`,
+    DUEL_RECORDS_SHOWN
+      ? (player.games === 0 ? 'birinchi bellashuv' : `${player.wins} g‘alaba`)
+      : null,
   ].filter(Boolean).join(' · ');
 
   const labels = (

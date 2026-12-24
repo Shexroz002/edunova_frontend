@@ -326,13 +326,14 @@ function Filters({
         onClick={() => onFilter(value)}
         className="flex-1 flex items-center justify-center min-w-0"
         style={{
-          height: 44, gap: 4, borderRadius: 12, border: 0,
+          height: 42, gap: 5, borderRadius: 10, border: 0,
           background: selected ? 'var(--r-surface)' : 'transparent',
           boxShadow: selected ? '0 1px 2px color-mix(in srgb, var(--r-text) 20%, transparent)' : 'none',
         }}
       >
         <span className="truncate" style={{
-          fontSize: 15, fontWeight: 600, color: selected ? 'var(--r-text)' : 'var(--r-text2)',
+          fontSize: 13, fontWeight: selected ? 700 : 600,
+          color: selected ? 'var(--r-text)' : 'var(--r-text2)',
         }}>
           {FILTER_NAMES[value]}
         </span>
@@ -340,7 +341,7 @@ function Filters({
         <span className="tabular-nums shrink-0" style={{
           padding: '1px 7px', borderRadius: 999,
           background: selected ? 'var(--r-tint)' : 'transparent',
-          fontSize: 14, fontWeight: 600, color: count === 0 ? 'var(--r-text2)' : countTone,
+          fontSize: 12, fontWeight: 700, color: count === 0 ? 'var(--r-text2)' : countTone,
         }}>
           {count}
         </span>
@@ -349,7 +350,7 @@ function Filters({
   };
 
   return (
-    <div className="flex" style={{ gap: 4, padding: 4, borderRadius: 16, background: 'var(--r-tint)' }}>
+    <div className="flex" style={{ gap: 4, padding: 4, borderRadius: 14, background: 'var(--r-tint)' }}>
       {segment('all', total, 'var(--r-primary)')}
       {segment('wrong', wrong, 'var(--r-error)')}
       {segment('unanswered', unanswered, 'var(--r-text2)')}

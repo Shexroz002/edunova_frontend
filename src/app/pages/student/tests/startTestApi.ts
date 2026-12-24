@@ -264,12 +264,28 @@ export interface AnswerOption {
   isCorrect: boolean;
 }
 
+/**
+ * Savolga biriktirilgan rasm — mobil `QuestionImage`.
+ *
+ * Tahrirlashda `id` kerak: `DELETE /question/delete-image/{savol}/{rasm}`
+ * aynan shu raqamni so'raydi.
+ */
+export interface QuestionImage {
+  id: number;
+  /** API manziliga nisbatan to'liq yechilgan. */
+  url: string;
+}
+
 export interface QuestionContent {
   id: number;
   text: string;
+  /** `QuestionDetail.subject` — tahrirlash sarlavhasida "Matematika · 7-savol". */
+  subject: string | null;
   topic: string | null;
   difficulty: Difficulty;
   tableMarkdown: string | null;
+  images: QuestionImage[];
+  /** `images` ning manzillari — faqat ko'rsatadigan joylar uchun. */
   imageUrls: string[];
   options: AnswerOption[];
 }
@@ -282,19 +298,26 @@ function resolveMedia(url: string): string {
 
 export async function fetchQuestion(questionId: number): Promise<QuestionContent> {
   const data = await request<{
-    id?: number; question_text?: string; topic?: string | null; difficulty?: string | null;
+    id?: number; question_text?: string; subject?: string | null;
+    topic?: string | null; difficulty?: string | null;
     table_markdown?: string | null;
-    images?: Array<{ image_url?: string }>;
+    images?: Array<{ id?: number; image_url?: string }>;
     options?: Array<{ id?: number; label?: string; text?: string; is_correct?: boolean }>;
   }>(`/api/v1/question/detail/${questionId}`);
+
+  const images: QuestionImage[] = (data.images ?? [])
+    .filter((i) => (i.image_url ?? '').trim() !== '')
+    .map((i) => ({ id: i.id ?? 0, url: resolveMedia(i.image_url!.trim()) }));
 
   return {
     id: data.id ?? questionId,
     text: data.question_text ?? '',
+    subject: data.subject ?? null,
     topic: data.topic ?? null,
     difficulty: parseDifficulty(data.difficulty),
     tableMarkdown: data.table_markdown?.trim() ? data.table_markdown : null,
-    imageUrls: (data.images ?? []).map((i) => resolveMedia(i.image_url ?? '')).filter(Boolean),
+    images,
+    imageUrls: images.map((i) => i.url),
     options: (data.options ?? []).map((o) => ({
       id: o.id ?? 0,
       label: o.label ?? '',

@@ -195,7 +195,7 @@ export function StudentNotificationsPage() {
       </div>
 
       <div className="flex" style={{
-        gap: 4, padding: 4, borderRadius: 16, background: 'var(--r-tint)', marginBottom: 12,
+        gap: 4, padding: 4, borderRadius: 14, background: 'var(--r-tint)', marginBottom: 12,
       }}>
         {FILTERS.map((option) => {
           const selected = option === filter;
@@ -207,13 +207,13 @@ export function StudentNotificationsPage() {
               onClick={() => setFilter(option)}
               className="flex-1 flex items-center justify-center min-w-0"
               style={{
-                height: 44, borderRadius: 12, border: 0,
+                height: 44, borderRadius: 10, border: 0,
                 background: selected ? 'var(--r-surface)' : 'transparent',
                 boxShadow: selected ? '0 1px 2px color-mix(in srgb, var(--r-text) 20%, transparent)' : 'none',
               }}
             >
               <span className="truncate" style={{
-                padding: '0 4px', fontSize: 14, fontWeight: 600,
+                padding: '0 2px', fontSize: 12.5, fontWeight: 700,
                 color: selected ? 'var(--r-primary)' : 'var(--r-text2)',
               }}>
                 {FILTER_LABELS[option]}
