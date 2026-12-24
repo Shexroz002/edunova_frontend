@@ -3,7 +3,7 @@ import {
   AlertCircle, Crown, Eye, EyeOff, Flame, Heart, PartyPopper, Sparkles, WifiOff, X,
 } from 'lucide-react';
 import { Frown } from 'lucide-react';
-import { MathText, initialsOf } from '../../../components/registon';
+import { MarkdownTable, MathText, initialsOf, parseTable } from '../../../components/registon';
 import { subjectName } from '../../../lib/subject';
 import {
   REACTION_LABELS, displayName, shortName,
@@ -453,6 +453,7 @@ function Question({ state, question, onAnswer }: {
   const locked = reveal !== null || pending !== null;
   const subject = question.subject?.trim() ? question.subject : state.subjectName;
   const topic = question.topic?.trim();
+  const tableRows = parseTable(question.tableMarkdown);
 
   return (
     <div className="flex flex-col" style={{ gap: 12 }}>
@@ -471,15 +472,8 @@ function Question({ state, question, onAnswer }: {
             style={{ fontSize: 19, lineHeight: 1.5, fontWeight: 600, color: 'var(--r-text)' }}
           />
         </div>
-        {question.tableMarkdown?.trim() && (
-          <pre className="overflow-x-auto" style={{
-            margin: '12px 0 0', padding: '12px 14px', borderRadius: 'var(--r-radius-card)',
-            background: 'var(--r-bg)', color: 'var(--r-text2)',
-            fontFamily: 'ui-monospace, monospace', fontSize: 12.5, lineHeight: 1.7,
-          }}>
-            {question.tableMarkdown}
-          </pre>
-        )}
+        {/* Mobil `duel_play_view` ham shu jadval chizg'ichini ishlatadi. */}
+        {tableRows.length > 0 && <MarkdownTable rows={tableRows} />}
         {question.imageUrls.map((url) => (
           <img
             key={url}

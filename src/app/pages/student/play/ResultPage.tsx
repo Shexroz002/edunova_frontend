@@ -128,12 +128,15 @@ function ResultBody({ result }: { result: FinishResult }) {
     </Button>
   );
 
+  // Mobilda bu turkuaz chegarali va turkuaz yozuvli (`side: t.primary`),
+  // web'dagi umumiy `outline` esa kulrang chegara va oddiy matn rangi beradi.
   const again = (
     <Button
       block
       variant="outline"
       icon={<RefreshCw className="w-5 h-5" strokeWidth={2} />}
       onClick={() => navigate('/student/tests')}
+      style={{ borderColor: 'var(--r-primary)', color: 'var(--r-primary)', borderRadius: 14 }}
     >
       Yangi test yechish
     </Button>

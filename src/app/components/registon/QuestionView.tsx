@@ -62,7 +62,7 @@ export function QuestionView<T extends ViewOption>({
 
         <MathText text={text} style={{ fontSize: 18, lineHeight: 1.5, color: 'var(--r-text)' }} />
 
-        {rows.length > 0 && <Table rows={rows} />}
+        {rows.length > 0 && <MarkdownTable rows={rows} />}
 
         {(imageUrls ?? []).map((url) => (
           <Picture key={url} url={url} onZoom={() => setZoomed(url)} />
@@ -121,7 +121,7 @@ function Tag({ fill, ink, children }: { fill: string; ink: string; children: Rea
 }
 
 /** Markdown jadvalni qatorlarga ajratadi — mobil `MarkdownTable.parse`. */
-function parseTable(markdown: string | null | undefined): string[][] {
+export function parseTable(markdown: string | null | undefined): string[][] {
   const source = markdown?.trim();
   if (!source) return [];
   const rows: string[][] = [];
@@ -136,8 +136,12 @@ function parseTable(markdown: string | null | undefined): string[][] {
   return rows;
 }
 
-/** Sarlavhasi och turkuaz, qatorlari orasida ingichka chiziq; keng jadval yon tomonga suriladi. */
-function Table({ rows }: { rows: string[][] }) {
+/**
+ * Sarlavhasi och turkuaz, qatorlari orasida ingichka chiziq; keng jadval yon
+ * tomonga suriladi. Mobil `MarkdownTable` ning ekvivalenti — savol ko'rsatilgan
+ * har bir ekran shuni chizadi, xom markdown emas.
+ */
+export function MarkdownTable({ rows }: { rows: string[][] }) {
   const columns = Math.max(...rows.map((row) => row.length));
   const number = /^-?[\d\s.,]+%?$/;
   // Raqamli ustun o'ngga tekislanadi, birinchisidan tashqari: u qator raqami.

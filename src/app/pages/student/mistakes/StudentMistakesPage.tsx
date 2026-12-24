@@ -160,7 +160,7 @@ function DueCard({ overview, onStart }: { overview: MistakeOverview; onStart: ()
  */
 function NothingDue({ nextDueAt, total }: { nextDueAt: Date | null; total: number }) {
   return (
-    <Card>
+    <Card padding={16}>
       <div className="flex items-start" style={{ gap: 14 }}>
         <span className="flex items-center justify-center shrink-0" style={{
           width: 44, height: 44, borderRadius: 12,
@@ -223,7 +223,8 @@ function SubjectRow({ subject, first, onClick }: {
         </span>
       </span>
       <span className="tabular-nums shrink-0" style={{
-        fontSize: 14, fontWeight: 600, color: due ? 'var(--r-text)' : 'var(--r-text2)',
+        marginLeft: -2, fontSize: 14, fontWeight: 600,
+        color: due ? 'var(--r-text)' : 'var(--r-text2)',
       }}>
         {subject.total} ta
       </span>
@@ -237,24 +238,40 @@ function SubjectRow({ subject, first, onClick }: {
     gap: 12,
     minHeight: 64,
     padding: '10px 12px',
-    borderTop: first ? 'none' : '1px solid var(--r-border)',
     width: '100%',
     textAlign: 'left' as const,
   };
 
+  // Chiziq belgidan keyin boshlanadi — mobil `Divider(indent: 64)`.
+  const divider = first ? null : (
+    <span aria-hidden="true" className="block" style={{
+      height: 1, marginLeft: 64, background: 'var(--r-border)',
+    }} />
+  );
+
   // Faqat tayyor savoli bor fanni alohida takrorlash mumkin.
-  if (!due) return <div className="flex items-center" style={style}>{body}</div>;
+  if (!due) {
+    return (
+      <>
+        {divider}
+        <div className="flex items-center" style={style}>{body}</div>
+      </>
+    );
+  }
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={`${name}, ${subject.total} ta savol, ${meta}`}
-      className="flex items-center"
-      style={{ ...style, background: 'transparent', border: 0, borderTop: style.borderTop }}
-    >
-      {body}
-    </button>
+    <>
+      {divider}
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={`${name}, ${subject.total} ta savol, ${meta}`}
+        className="flex items-center"
+        style={{ ...style, background: 'transparent', border: 0 }}
+      >
+        {body}
+      </button>
+    </>
   );
 }
 
@@ -262,7 +279,7 @@ function SubjectRow({ subject, first, onClick }: {
 function Cleared({ cleared, open }: { cleared: number; open: number }) {
   const share = cleared + open === 0 ? 0 : cleared / (cleared + open);
   return (
-    <Card>
+    <Card padding="12px 14px 14px">
       <div className="flex items-center" style={{ gap: 8 }}>
         <span className="flex-1" style={{ fontSize: 14, color: 'var(--r-text2)' }}>
           O‘tgan 30 kunda

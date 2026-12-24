@@ -11,6 +11,6 @@ export { ErrorBanner, LoadingView, ErrorView, EmptyState, Skeleton } from './Sta
 export { Chip, SegmentedControl, Stepper, ProgressRing } from './Controls';
 export { Modal, Drawer, Toast } from './Overlay';
 export { MathText, cleanQuestionText, parseMathSegments } from './MathText';
-export { QuestionView, pictureOf } from './QuestionView';
+export { QuestionView, pictureOf, MarkdownTable, parseTable } from './QuestionView';
 export { UserAvatar, avatarColor, initialsOf, resolveMediaUrl } from './Avatar';
 export { RegistonPage } from './RegistonPage';

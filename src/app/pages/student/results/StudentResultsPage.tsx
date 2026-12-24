@@ -147,7 +147,7 @@ export function StudentResultsPage() {
   return (
     <Content maxWidth={760} className="py-4 pb-10">
       <div className="flex items-center gap-3" style={{ minHeight: 48, marginBottom: 12 }}>
-        <h1 className="r-title flex-1 min-w-0" style={{ fontSize: 24, fontWeight: 700, color: 'var(--r-text)' }}>
+        <h1 className="r-title flex-1 min-w-0" style={{ fontSize: 22, fontWeight: 700, color: 'var(--r-text)' }}>
           Natijalar
         </h1>
         <button
@@ -168,18 +168,21 @@ export function StudentResultsPage() {
 
       {searchOpen && (
         <div style={{ marginBottom: 12 }}>
-          <input
-            ref={searchInput}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Test nomi yoki fan bo'yicha qidiring..."
-            className="w-full outline-none"
-            style={{
-              height: 48, padding: '0 14px', borderRadius: 'var(--r-radius-card)',
-              background: 'var(--r-surface)', border: '1px solid var(--r-border)',
-              color: 'var(--r-text)', fontSize: 15,
-            }}
-          />
+          <label className="flex items-center" style={{
+            gap: 10, height: 48, padding: '0 14px', borderRadius: 14,
+            background: 'var(--r-surface)', border: '1px solid var(--r-border)',
+          }}>
+            <Search className="shrink-0" style={{ width: 20, height: 20, color: 'var(--r-text2)' }} strokeWidth={2} />
+            <span className="sr-only">Natijalarni izlash</span>
+            <input
+              ref={searchInput}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Test nomi yoki fan bo'yicha qidiring..."
+              className="flex-1 min-w-0 bg-transparent outline-none"
+              style={{ border: 0, color: 'var(--r-text)', fontSize: 15 }}
+            />
+          </label>
           {query.trim() !== '' && visible.length > 0 && (
             <p style={{ fontSize: 13, color: 'var(--r-text2)', marginTop: 8 }}>
               {visible.length} ta natija topildi
@@ -292,7 +295,7 @@ function Summary({ count, average, best }: {
       aria-label={`O‘rtacha ball ${formatPercent(average)}, eng yuqori ${formatPercent(best)}, ${count} ta test. Statistikani ochish`}
       className="relative w-full overflow-hidden flex items-center text-left"
       style={{
-        gap: 10, padding: '16px 16px 16px 18px', borderRadius: 22,
+        gap: 10, padding: '14px 14px 14px 18px', borderRadius: 20,
         background: 'var(--r-panel)', color: 'var(--r-on-panel)', border: 0,
       }}
     >
@@ -338,7 +341,7 @@ function Figure({ label, value, color }: { label: string; value: string; color: 
 function SortRow({ sort, onSelect }: { sort: ResultSort; onSelect: (value: ResultSort) => void }) {
   return (
     <div className="flex" style={{
-      gap: 4, padding: 4, borderRadius: 14, background: 'var(--r-tint)', marginTop: 12,
+      gap: 4, padding: 4, borderRadius: 16, background: 'var(--r-tint)', marginTop: 12,
     }}>
       {(['recent', 'best', 'worst'] as const).map((option) => {
         const selected = option === sort;
@@ -350,13 +353,15 @@ function SortRow({ sort, onSelect }: { sort: ResultSort; onSelect: (value: Resul
             onClick={() => onSelect(option)}
             className="flex-1 flex items-center justify-center min-w-0"
             style={{
-              height: 40, borderRadius: 10, border: 0,
+              height: 44, borderRadius: 12, border: 0,
               background: selected ? 'var(--r-surface)' : 'transparent',
               boxShadow: selected ? '0 1px 2px color-mix(in srgb, var(--r-text) 20%, transparent)' : 'none',
             }}
           >
+            {/* Mobilda 15 px va sig'masa `FittedBox` kichraytiradi; web'da
+                o'lcham oldindan 14 px, shunda "Eng yaxshi" 330 px da butun. */}
             <span className="truncate" style={{
-              padding: '0 6px', fontSize: 13, fontWeight: 700,
+              padding: '0 6px', fontSize: 14, fontWeight: 600,
               color: selected ? 'var(--r-primary)' : 'var(--r-text2)',
             }}>
               {SORT_LABELS[option]}
@@ -384,7 +389,12 @@ function ResultRow({ item, first, onOpen, onLeaderboard }: {
   const detail = detailOf(item);
 
   return (
-    <div style={{ borderTop: first ? 'none' : '1px solid var(--r-border)' }}>
+    <div>
+      {!first && (
+        <span aria-hidden="true" className="block" style={{
+          height: 1, margin: '0 14px', background: 'var(--r-border)',
+        }} />
+      )}
       <button
         type="button"
         onClick={onOpen}
@@ -429,7 +439,7 @@ function ResultRow({ item, first, onOpen, onLeaderboard }: {
 
       {/* Musobaqadagi o'rin va reytingga yo'l. */}
       {isMultiplayer(item) && (
-        <div style={{ padding: '0 14px 10px', marginTop: -6 }}>
+        <div style={{ padding: '0 14px 1px', marginTop: -15 }}>
           <RankChip item={item} onClick={onLeaderboard} />
         </div>
       )}
@@ -524,13 +534,17 @@ function RankChip({ item, onClick }: { item: HistoryItem; onClick: () => void })
       onClick={onClick}
       aria-label={`${item.rank}-o‘rin, ${item.participantCount} kishidan. Reytingni ochish`}
       className="flex items-center"
-      style={{
-        gap: 4, height: 26, padding: '0 9px', borderRadius: 999, border: 0,
-        background: 'var(--r-acc-tint)', color: 'var(--r-warn)', fontSize: 13, fontWeight: 600,
-      }}
+      // Ko'rinadigan yorliq 26 px, bosiladigan maydon esa 44 — mobilda ham
+      // shunday, shunda barmoq uchun joy yetadi.
+      style={{ height: 44, padding: 0, border: 0, background: 'transparent' }}
     >
-      <Trophy className="w-[14px] h-[14px] shrink-0" strokeWidth={2} />
-      {item.rank}-o‘rin / {item.participantCount}
+      <span className="flex items-center" style={{
+        gap: 4, height: 26, padding: '0 9px', borderRadius: 999,
+        background: 'var(--r-acc-tint)', color: 'var(--r-warn)', fontSize: 13, fontWeight: 600,
+      }}>
+        <Trophy className="w-[14px] h-[14px] shrink-0" strokeWidth={2} />
+        {item.rank}-o‘rin / {item.participantCount}
+      </span>
     </button>
   );
 }

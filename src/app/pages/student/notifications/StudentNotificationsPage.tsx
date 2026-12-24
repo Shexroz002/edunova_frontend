@@ -173,7 +173,13 @@ export function StudentNotificationsPage() {
             {unread > 99 ? '99+' : unread}
           </span>
         )}
-        <h1 className="r-title flex-1 min-w-0" style={{ fontSize: 24, fontWeight: 700, color: 'var(--r-text)' }}>
+        {/*
+          Mobilda to'liq ekranli sahifaning sarlavhasi 19 px; web'da sahifa
+          sarlavhalari 22 px, chunki bu yerda ilova paneli emas, sahifaning
+          o'z sarlavhasi. 24 px da esa "Bildirishnomalar" 330 px li ekranda
+          sanoq va tugma bilan birga sig'may kesilardi.
+        */}
+        <h1 className="r-title flex-1 min-w-0 truncate" style={{ fontSize: 22, fontWeight: 700, color: 'var(--r-text)' }}>
           Bildirishnomalar
         </h1>
         <button
@@ -195,7 +201,7 @@ export function StudentNotificationsPage() {
       </div>
 
       <div className="flex" style={{
-        gap: 4, padding: 4, borderRadius: 14, background: 'var(--r-tint)', marginBottom: 12,
+        gap: 4, padding: 4, borderRadius: 16, background: 'var(--r-tint)', marginBottom: 12,
       }}>
         {FILTERS.map((option) => {
           const selected = option === filter;
@@ -207,13 +213,16 @@ export function StudentNotificationsPage() {
               onClick={() => setFilter(option)}
               className="flex-1 flex items-center justify-center min-w-0"
               style={{
-                height: 44, borderRadius: 10, border: 0,
+                height: 44, borderRadius: 12, border: 0,
                 background: selected ? 'var(--r-surface)' : 'transparent',
                 boxShadow: selected ? '0 1px 2px color-mix(in srgb, var(--r-text) 20%, transparent)' : 'none',
               }}
             >
+              {/* Mobilda yozuv 14 px va sig'masa `FittedBox` kichraytiradi;
+                  web'da o'lcham oldindan 12.5 px, shunda to'rtta bo'lim
+                  330 px da ham butun qoladi. */}
               <span className="truncate" style={{
-                padding: '0 2px', fontSize: 12.5, fontWeight: 700,
+                padding: '0 2px', fontSize: 12.5, fontWeight: 600,
                 color: selected ? 'var(--r-primary)' : 'var(--r-text2)',
               }}>
                 {FILTER_LABELS[option]}

@@ -55,7 +55,7 @@ export function StudentFriendsPage() {
   return (
     <Content className="py-4 pb-10">
       <div className="flex items-center gap-3" style={{ minHeight: 48, marginBottom: 12 }}>
-        <h1 className="r-title flex-1 min-w-0" style={{ fontSize: 24, fontWeight: 700, color: 'var(--r-text)' }}>
+        <h1 className="r-title flex-1 min-w-0" style={{ fontSize: 22, fontWeight: 700, color: 'var(--r-text)' }}>
           Do‘stlar
         </h1>
         {/*

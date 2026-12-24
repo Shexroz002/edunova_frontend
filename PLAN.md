@@ -684,19 +684,19 @@ tekshiruv qilinmadi; quyidagilar kod o'qish asosida.
 | `/student/questions/:id/edit` | `question_edit/presentation/question_edit_screen.dart` | Raqam endi `?n=` query'da ketadi (mobildagidek), route `state` zaxira sifatida qoldi — eski havolalar ham ishlaydi | ✅ |
 | `/student` (1) | `home/home_screen`, `widgets/hello_row`, `today_card`, `compete_card`, `work_list`, `analytics/presentation/subject_results` | To'liq qayta yozildi. (a) **Bellashish** kanvasdagi ikkita yonma-yon kartadan mobildagi **bitta ikki qatorli kartaga** qaytarildi: chapda bellashuv emblemi (avatar + "?" + VS), birinchi qatorda turkuaz chekka, tugmalar o'ngda. (b) **Xatolarim** alohida kartadan "Testlar bilan ishlash" ro'yxatining qatoriga qaytdi (mobil `WorkList`), qizil nishon o'rniga sarlavha shriftidagi son. (c) `HelloRow` profil bo'sh bo'lsa "Maktab va sinfni kiriting" deydi (ilgari "Profilni to'ldiring"), sarlavha Literata 18 px, avatar umumiy `UserAvatar` dan. (d) `TodayCard`: burchak 22→16, sarlavha 24→21 px, sana ham za'faron rangda, ikkilamchi tugma tabiiy kenglikda. (e) Panel bezagi mobil `_TilePainter` dagi ikkita sakkiz burchakli girih yulduziga almashtirildi. (f) Fan nomlari `subjectName` orqali chiqadi, ajratgich chiziqlar 12 px ichkaridan. (g) Tor ekranda tugmalar so'zlar ostiga tushadi (355 / 343 px) — mobil `LayoutBuilder` dagi `stacked`. Bellashuv g'alabalari `DUEL_RECORDS_SHOWN` bilan yashirinligicha qoldi. **So'rovlar o'zgarmadi** | ✅ |
 | `/student/quiz/new` (3) | `quiz_create/` (`job_progress_view`, `domain/job_stage`, `widgets/stage_list`, `source_card`, `create_steps`) | Jarayon ekrani to'liq qayta yozildi. (a) Bosqichlar ikkala usulda ham **to'rtta** bo'ldi (ilgari PDF 4, mavzudan 3) va chegaralar mobilnikiga tenglashtirildi: `<15 / <50 / <85 / qolgani`. (b) Har bosqichning uch sarlavhasi va uch izoh qatori mobil `JobStage` dan ko'chirildi. (c) **`job.message` endi ekranda ko'rsatilmaydi** — unda AI xizmatining nomi bor edi ("PDF Mistral serveriga yuklanmoqda"); undan faqat qayta urinish o'qiladi va qator "Qayta urinilmoqda" bo'ladi. (d) Manba kartasi qo'shildi (fayl nomi va hajmi yoki fan va savollar soni) — ilgari o'quvchi noto'g'ri fayl tanlaganini ikki daqiqadan keyin bilardi; u xato ekranida ham chiqadi. (e) 90 soniyadan keyin yoki qayta urinishda "Odatdagidan uzoqroq" holati. (f) Tugagach 2 soniyada test **o'zi ochiladi**, eslatma esa darhol ochadigan tugmaga aylanadi; sanoq to'xtaydi va "0:48 ichida tayyor bo'ldi" deb qotadi. (g) Tugagan "Savollar yaratildi" qatori "20 ta savol tuzildi" deydi. (h) Xato kartasi mobilnikiga keltirildi: "Test yaratilmadi", sabab va "Nima qilish mumkin" maslahatlari (usulga qarab). **So'rovlar o'zgarmadi** | ✅ |
-| `/student/edit-profile` (13) | `profile/profile_edit_screen.dart` | ⬜ solishtirilmadi | ⬜ |
+| `/student/edit-profile` (13) | `profile/profile_edit_screen`, `widgets/edit_hero`, `edit_rows`, `profile_pickers` | Bo'limlar, maydonlar va tartib mos edi. Uchta tuzatish: (a) fan tanlagichidagi nomlar endi bosh harf bilan (`subjectName`) — mobil `displayName` chizadi, web esa saqlangan "matematika" ni ko'rsatardi; (b) "Bekor qilish" kulrang bo'ldi (mobil `foregroundColor: r.text2`), ilgari turkuaz bo'lib saqlash tugmasi bilan raqobatlashardi; (c) tahrirlash qatorlari 60→64 px, to'ldirish 12→11 px. "Parolni o'zgartirish" ikkalasida ham yo'q (endpoint yo'q, `CLAUDE.md` 5-qarori) | ✅ |
 | `/student/tests` (4), `/student/tests/:id` (5) | `tests/tests_screen`, `widgets/quiz_row`, `quiz_detail_screen`, `start_test_sheet`, `quiz_picker_sheet`, `core/utils/subject_style` | Tuzilish allaqachon mos edi; **belgilar** mos emasdi. Web to'rtta joyda doimiy `BookOpen` chizardi, mobil esa har joyda `SubjectStyle.of(quiz.subject).icon` ni: (a) ro'yxat qatori, (b) test detali hero'sidagi fan nomi yonida (16 px, za'faron), (c) "Test ishlash" oynasidagi tanlangan test (tanlanmaganida lupa qoladi), (d) test tanlash ro'yxati — unda belgi plitasi umuman yo'q edi. Rang bitta: turkuaz plita, mobildagidek — fanning o'z rangi ishlatilmaydi. Yana: fan nomi hamma joyda `subjectName` orqali bosh harfli, boshlash tugmasi turkuaz to'ldirilgan oq uchburchak bo'ldi va savoli yo'q testda **qulf** belgisi chiqadi (ilgari xira uchburchak edi); bosiladigan maydon 44 px qolib, ko'rinadigan kvadrat 40 px. **So'rovlar o'zgarmadi** | ✅ |
-| `/student/test-taking/:id` (6) | `session/play_screen` | ⬜ solishtirilmadi | ⬜ |
-| `/student/test-results/:id` (7) | `session/result_screen` | ⬜ solishtirilmadi | ⬜ |
-| `/student/error-analysis/:id` (8) | `session/review_screen` | ⬜ solishtirilmadi | ⬜ |
-| `/student/results` (9) | `results/results_screen` | ⬜ solishtirilmadi | ⬜ |
-| `/student/statistics` (10) | `statistics/statistics_screen` | ⬜ solishtirilmadi | ⬜ |
-| `/student/notifications` (11) | `notifications/notifications_screen` | ⬜ solishtirilmadi | ⬜ |
-| `/student/friends` (14) | `friends/friends_screen` | ⬜ solishtirilmadi | ⬜ |
-| `/student/competition` (15) | `competition/competition_create_screen` | ⬜ solishtirilmadi | ⬜ |
-| `/student/waiting-room/:id` (16) | `competition/lobby_screen` | ⬜ solishtirilmadi. XP qatori qo'yilmaydi (CLAUDE.md 1-qaror) | ⬜ |
-| `/student/mistakes`, `/mistakes/review` | `mistakes/` | ⬜ solishtirilmadi | ⬜ |
-| `*` (23), qobiq (24), tokenlar (25) | `common/`, `shell/student_shell` | ⬜ solishtirilmadi | ⬜ |
+| `/student/test-taking/:id` (6) | `session/play_screen`, `core/widgets/quiz/registon_question` | (a) **Savol umumiy `QuestionView` ga o'tdi.** Bu sahifa yagona bo'lib, savolni o'zi qo'lda chizardi — shu sababli savol oq kartasiz qolar, **jadval xom markdown** ko'rinishida `<pre>` da chiqar, faqat rasmdan iborat variantlar esa havola matni bo'lib ko'rinardi. Mobil (`RegistonQuestionView`) va web'ning boshqa uchta ekrani allaqachon shu komponentni chizardi. (b) Mobilda bo'lmagan **mavzu yorlig'i** olib tashlandi, savol matni 17→18 px, qalinligi 500→400. (c) **Jarayon chizig'i holat paneliga qo'shildi** — ilgari u faqat 1280 px dan keng ekrandagi yon panelda bor edi, telefonda umuman ko'rinmasdi. (d) Sarlavha 20→24 px (mobil `r.title(24)`). (e) Tor ekranda (432 px) yorliqlar bittadan bo'lak beradi: taymer belgisini, "Vaqtsiz" so'zini; sarlavha 20 px ga tushadi va **chiqish tugmasi yashiriladi** — mobilda u umuman yo'q, web'da esa 330 px da sarlavhani "Savo…" qilib kesardi. (f) Pastki tugmalar: `Keyingi` endi doim turkuaz (ilgari javob berilganda za'faronga aylanardi — mobilda bunday emas), ikkalasi teng kenglikda, 54→52 px, radius 16→12; `Yakunlash` yuklanish holatini oladi. (g) Savolsiz test endi xato emas, bo'sh holat. (h) Yon panel mobil tartibiga keltirildi: "Savollar" / "N / M javob berildi" / afsona / xarita / "Testni yakunlash". **So'rovlar o'zgarmadi** | ✅ |
+| `/student/test-results/:id` (7) | `session/result_screen`, `widgets/score_panel` | Deyarli aniq ko'chirilgan edi — halqa, baho yorlig'i, bo'lingan chiziq, to'rtta sanoq, mavzular tahlili, "Takrorlash tavsiya etiladi" hammasi mos. Ikkita o'lcham tuzatildi: "Yangi test yechish" tugmasi **turkuaz chegara va turkuaz yozuv** oldi (umumiy `outline` varianti kulrang chegara va oddiy matn rangi berardi), sanoq plitasining burchagi 14→12. **Ataylab farq:** sanoq plitasidagi raqam 20→18 px, yozuvi 13→12 px — mobil `FittedBox` bilan kichraytiradi, web'da bunday imkon yo'q va 330 px da to'rtta plita "Javobsiz" ni kesib qo'yardi. Mobildagi `PushAsk` (bildirishnomaga ruxsat so'rash) web'da yo'q | ✅ |
+| `/student/error-analysis/:id` (8) | `session/review_screen` | (a) **Savol almashganda sahifa tepasiga qaytadi.** Mobil buni aylantirish ko'rinishining kaliti bilan qiladi; web'da bu yo'q edi, ya'ni uzun savolni oxirigacha o'qib "Keyingi" ni bosgan o'quvchi keyingisini yarmidan ko'rardi. (b) Saralash tanlagichi mobil o'lchamiga yaqinlashtirildi: balandlik 42→44, burchak 10→12 / 14→16, yozuv 13→14 px va qalinligi tanlanganda ham 600 (ilgari 700 bo'lib "sakrab" ketardi). **Ataylab farq:** mobilda yozuv 15 px va sig'masa `FittedBox` kichraytiradi; web'da 14 px oldindan qo'yilgan, shunda uchta bo'lim 330 px da ham butun qoladi. **Mobilda bor, web'da yo'q:** noto'g'ri savol ostidagi "Nega?" tugmasi — u `solution/*` ekranlarini ochadi, ular esa qamrovdan tashqari (2-bo'lim); kodda izoh qoldirildi | ✅ |
+| `/student/results` (9) | `results/results_screen`, `widgets/result_row` | Tuzilish mos edi; beshta tafsilot tuzatildi: (a) **reyting yorlig'i 44 px bosiladigan maydon** ichiga olindi — mobil buni ataylab qilgan ("ko'rinadigan yorliq 26 dp, atrofidagi bosiladigan maydon 44 dp gacha kengaytirilgan"), web'da esa 26 px ning o'zi edi; (b) qidiruv maydoniga lupa qo'shildi (mobil `SearchField` prefixIcon) va burchagi 14 ga keltirildi; (c) tartib tanlagichi 40→44 px, burchak 10→12 / 14→16, yozuv 13/700 → 14/600; (d) qatorlar orasidagi chiziq endi 14 px ichkaridan (mobil `Divider(indent: 14)`), ilgari butun kenglikda edi; (e) panel burchagi 22→20 va to'ldirishi mobilnikiga teng. **Ataylab farq:** paneldagi "O'rtacha ball" yozuvi 13→12 px va ikki qatorga chiqadi — mobil `FittedBox` bilan kichraytiradi | ✅ |
+| `/student/statistics` (10) | `statistics/statistics_screen`, `widgets/stats_hero`, `weekly_chart`, `subject_cards`, `advice_block` | **O'zgartirish kerak bo'lmadi.** Beshta fayl ham qatorma-qator solishtirildi: bo'sh holat sharti, sarlavha va ikkinchi qator o'lchamlari, halqa (96/10, belgi), baho pog'onalari (`steps`, `nextStep`, `toReach`), shkala, sanoqlar qutisi (10% fon, 14% ajratgich, burchak 16), haftalik grafik (148 px, ustun burchagi 12/9, nishon 22/11, kun yorlig'i 24/12), fan kartalari (burchak 20, belgi plitasi 44/14, 12% fon, "Mashq" 44 px), tavsiya bloklari (burchak 20, 14/14/14/8, belgi 18 px, harakat 44 px) — hammasi mos. Halqa bezagining radiuslari ham aynan (`0.46`/`0.3`, 10% shaffoflik) | ✅ |
+| `/student/notifications` (11) | `notifications/notifications_screen`, `widgets/notification_tile` | Kartalar (16/16/8/16, belgi 52/14, sarlavha 17, matn 15/1.5, kod qutisi, tugmalar 52/12) qatorma-qator mos edi. Faqat bo'limlar tanlagichi: burchak 14→16 / 10→12, yozuv qalinligi 700→600. Sarlavha 24→22 px — 330 px da sanoq va "barchasini o'qilgan qilish" tugmasi bilan birga "Bildirishnoma…" bo'lib kesilardi (mobilda u 19 px) | ✅ |
+| `/student/friends` (14) | `friends/friends_screen`, `widgets/friend_tile`, `add_friend_sheet` | **O'zgartirish kerak bo'lmadi.** Qidiruv, "N ta do'st" qatori, bo'sh holat matnlari, do'st kartasi (burchak 16, 14/12/10/12, avatar 46, nom 16/600, yorliq 12/600) va "Do'st qo'shish" oynasi (sarlavha, 'Ism yoki username...', "N foydalanuvchi topildi", qatorlar) — hammasi mos. Qatordagi chat tugmasi `CHAT_ENABLED` o'chiq bo'lgani uchun chiqmaydi | ✅ |
+| `/student/competition` (15) | `competition/competition_create_screen`, `widgets/setting_card`, `quiz_choice_card` | Matnlar, sozlama kartalari (ISHTIROKCHILAR / DAVOMIYLIK, oldindan tanlovlar, `barMax`), xulosa qatori va qulflangan tugma (56/16, nuqtali chekka, qulf 20, 17/700) mobilnikiga teng edi. **Tuzatildi:** pastki panelda `position: sticky` turgan, lekin u hech qachon ishlamagan — qobiqdagi `main` ga `overflow-auto` qo'yilgan, balandligi cheklanmagan, ya'ni u aylanmaydi va sticky yopishadigan narsa topolmaydi. Yolg'on va'da olib tashlandi; sabab kodda va quyida yozilgan | ✅ |
+| `/student/waiting-room/:id` (16) | `competition/lobby_screen`, `widgets/lobby/room_card`, `seat_orbit`, `chat_entry_card`, `lobby_bottom_bar` | **O'zgartirish kerak bo'lmadi.** Xona kartasi (burchak 24, to'ldirish 16, 46/14 plita, sarlavha 16/1.25, kod qutisi), o'rindiqlar orbitasi, chat kirishi va pastki panel mos. Mobilda pastki panel ekran oyog'iga qadalgan, web'da esa oqimda — sababi yuqoridagi qobiq cheklovi. XP qatori qo'yilmadi (CLAUDE.md 1-qaror) | ✅ |
+| `/student/mistakes`, `/mistakes/review` | `mistakes/mistakes_screen`, `review_screen`, `widgets/due_card`, `subject_row`, `review_question`, `review_summary` | (a) **Takrorlash ekranida jadval xom markdown bo'lib chiqardi** — `<pre>` ichida, monospace. Mobil u yerda `MarkdownTable` chizadi. Web'ning jadval chizg'ichi `QuestionView` ichida yopiq edi; u `MarkdownTable` va `parseTable` sifatida ochildi va shu yerda ishlatildi. (b) Fanlar orasidagi chiziq endi belgidan keyin, 64 px dan boshlanadi (mobil `Divider(indent: 64)`), ilgari butun kenglikda edi. (c) "Bugungi takror tugadi" kartasining to'ldirishi 12→16, "O'zlashtirilgan" kartasiniki 12→12/14/14. Qolgani (turkuaz navbat kartasi, fan qatori, yakun ekrani) mos edi | ✅ |
+| `*` (23), qobiq (24), tokenlar (25) | `shell/student_shell`, `core/theme/registon_colors` | **Tokenlar**: `registon.css` dagi 40 ga yaqin qiymat `registon_colors.dart` bilan qatorma-qator solishtirildi — bittasi chetga chiqqan edi: qorong'u mavzudagi `--r-avatar` `#2A3A38` o'rniga `#28403E` bo'lishi kerak ekan, tuzatildi. Avatar ranglari (`--r-hue-0…5`) va `avatarHue` hashi mos. **Qobiq**: to'rtta bo'lim (Bosh sahifa/Asosiy, Testlar, Statistika, Profil) nomi va tartibi bilan mos. **404**: mobilda ekvivalenti yo'q (ilovada noto'g'ri manzil bo'lmaydi) — Registon ko'rinishida qoladi, 4-qoida bo'yicha belgilab qo'yiladi | ✅ |
 | `/student/group`, `/group/:id`, `/session-results/:id` (17–19) | `groups/` | Mobilda ham eski ko'rinishda — **tegilmaydi** (Z4) | ⛔ |
 | `/student/chat` (20) | `chat/` | `CHAT_ENABLED` o'chiq — **tegilmaydi** | ⏸️ |
 | O'qituvchi routelari | — | **tegilmaydi** (Z3) | ⛔ |
@@ -712,6 +712,58 @@ gorizontal scroll yo'q, kesilgan matn yo'q. `tsc` toza, build o'tdi.
 
 ⬜ Jonli server bilan o'tkazilmagan: bot bilan bellashuv (70 s), ro'yxatdan o'tishning
 yakuniy `POST /auth/register/`, profil va lobby haqiqiy ma'lumot bilan.
+
+**Sahifa sarlavhalari.** Mobilda ilova paneli sarlavhasi tab sahifada 22 px,
+to'liq ekranlisida 19 px. Web'da ilova paneli yo'q — sahifaning o'z sarlavhasi
+bor, shuning uchun bitta o'lcham, 22 px ishlatiladi. Natijalar, Statistika va
+Do'stlarda 24 px bo'lib qolib ketgan edi; uchalasi ham 22 ga keltirildi.
+
+**Jadval chizg'ichi (hammasiga taalluqli).** Xatolar bankini solishtirayotganda
+ma'lum bo'ldiki, xom markdown `<pre>` ichida chiqadigan joylar bitta emas ekan.
+O'quvchi tomonida hammasi tuzatildi: **Test ishlash**, **Takrorlash**,
+**Bellashuv o'yini** va **test detalidagi savol ko'rinishi**. Endi savol
+ko'rsatiladigan har bir ekran bitta chizg'ichni ishlatadi (`MarkdownTable`,
+`parseTable` — ilgari `QuestionView` ichida yopiq edi). O'qituvchi sahifalariga
+tegilmadi (Z3).
+
+**Musobaqa, Kutish xonasi va tokenlar.** Musobaqa yaratish 390x760 px da
+tekshirildi: sozlama kartalari, oldindan tanlovlar va qulflangan tugma joyida;
+pastki panel endi aylantirilganda ko'rinadi (ilgari ham ko'rinardi — sticky
+ishlamasdi, faqat kodda yozilgani yolg'on edi).
+
+**Profilni tahrirlash va Do'stlar.** Javoblar o'ralib tekshirildi: to'rtta fan
+tanlagichi, sinf ro'yxati, uchta do'st. 390 px da gorizontal scroll yo'q, hech
+narsa kesilmaydi; "Bekor qilish" rangi o'lchab tasdiqlandi (`text2`).
+
+**Bildirishnomalar va Xatolarim.** Javoblar o'ralib tekshirildi: uchta
+bildirishnoma (taklif, natija, eslatma) va 34 savollik bank. 330 px da to'rtta
+bo'lim ham, sarlavha ham butun; fan qatorlari orasidagi chiziq belgidan keyin
+boshlanadi. Takrorlash ekranida jadvalli savol endi haqiqiy jadval bo'lib chiqdi.
+
+**Natijalar va Statistika.** Javoblar o'ralib tekshirildi (to'rtta tarix qatori:
+yakunlangan, musobaqa, eski, davom ettiriladigan; uchta fan va to'liq tavsiya).
+Natijalarda sana guruhlari, tartib tanlagichi, reyting yorlig'i va "Davom ettirish"
+qatori joyida; qidiruv lupasi bilan ochiladi. Statistikada panel, shkala, haftalik
+grafik, fan kartalari va tavsiya bloklari chizildi. 330 / 390 px da gorizontal
+scroll yo'q; 330 px da fan kartasida "Matematika" qisqaradi — mobilda ham aynan
+shu kenglikda shunday (`maxLines: 1`).
+
+**Test natijasi va Xatolar tahlili.** Javoblar o'ralib tekshirildi (to'rtta savol:
+to'g'ri, xato, javobsiz, uchta mavzu). Natija sahifasi: halqa 50%, "Qoniqarli",
+bo'lingan chiziq, to'rtta sanoq, mavzular eng pastdan boshlab, kuchsiz mavzu qizil
+0%, "Takrorlash tavsiya etiladi". 900 px da hisob chapda, mavzular o'ngda. Tahlil
+sahifasi: saralash sonlari to'g'ri (4 / 1 / 1), to'g'ri javob yashil "To'g'ri javob",
+tanlangan xato qizil "Sizning javobingiz"; "Keyingi" bosilganda sahifa tepaga
+qaytishi o'lchab tasdiqlandi (scrollY 7 → 0). 330 / 390 / 900 px da gorizontal
+scroll yo'q va hech narsa kesilmaydi.
+
+**Test ishlash.** Javoblar o'ralib tekshirildi (uchta savol: jadvalli, rasm
+variantli va oddiy). Jadval endi haqiqiy jadval bo'lib chiqadi, rasm variantlari
+ikkitadan kartaga tushdi, savol oq kartada. 330 / 375 / 760 / 1280 px, qorong'i va
+yorug' mavzuda gorizontal scroll yo'q va hech narsa kesilmaydi; 1280 px da yon panel
+mobil tartibida. Taymer 10 daqiqadan kam qolganda za'faron bo'ldi.
+⬜ Jonli sessiya bilan sinalmagan (S4 javobsiz) — javob yuborish va yakunlash
+so'rovlari tegilmagan.
 
 **Testlar.** Haqiqiy ma'lumot bilan tekshirildi (egasining sessiyasida): ro'yxatda
 Fizika atom, Matematika kalkulyator, Tarix o'ram belgilarini oldi; "Test ishlash"
@@ -734,6 +786,22 @@ belgi bilan; `error` dagi inglizcha provayder matni ("Mistral API returned 500")
 **ko'rinmadi** ✅. Mavzudan test yo'li: "So'rov tayyorlanmoqda", manba "Fizika ·
 20 ta savol · AI yordamida" ✅. 375 va 664 px, qorong'i va yorug' mavzuda gorizontal
 scroll yo'q; faqat fayl nomi ataylab bir qatorda kesiladi (mobilda ham shunday).
+
+### Ochiq texnik savol: qobiqdagi `main` aylanmaydi
+
+`StudentLayout` da `<main className="flex-1 overflow-auto …">` turibdi, lekin uning
+tashqi idishi `min-h-screen` (ya'ni balandligi cheklanmagan). Shuning uchun `main`
+hech qachon aylanmaydi — aylanadigani oynaning o'zi. Oqibati: `main` ichidagi
+hech qanday `position: sticky` ishlamaydi.
+
+Bu allaqachon ikki joyda sezilgan: savolni tahrirlashdagi saqlash paneli
+(11-bosqichda oddiy oqimga qaytarilgan) va musobaqa yaratishdagi pastki panel
+(bugun olib tashlandi). Mobilda ikkalasi ham ekran oyog'iga qadalgan.
+
+Tuzatish bitta qatorlik: tashqi idishga `h-screen`, ustunga `min-h-0`. Lekin bu
+**butun ilovaning aylanishini o'zgartiradi** — sarlavha va pastki menyu qotib
+qoladi, sahifa esa ular orasida aylanadi. Bu mahsulot qarori, shuning uchun
+o'zim qilmadim. Egasining javobi kerak.
 
 ### Bu bo'lim uchun hal qilinishi kerak
 

@@ -6,7 +6,7 @@ import {
 import { Button, Content, ErrorBanner, LoadingView, Modal, Toast } from '../../../components/registon';
 import { fetchCurrentUser, useCurrentUser, type CurrentUser } from '../../../lib/currentUser';
 import { avatarHue } from '../../../lib/registon';
-import { subjectStyle } from '../../../lib/subject';
+import { subjectName, subjectStyle } from '../../../lib/subject';
 import {
   ApiError, EDUCATION_LEVELS, completionPercent, diffPatch, fetchSubjectOptions, formOf,
   patchIsEmpty, updateProfile, uploadAvatar, validateForm,
@@ -244,7 +244,17 @@ function EditForm({ user: initialUser, onClose }: { user: CurrentUser; onClose: 
         </Button>
       </div>
       <div style={{ marginTop: 6 }}>
-        <Button block variant="ghost" disabled={saving} onClick={leave}>Bekor qilish</Button>
+        {/* Mobilda bu kulrang (`foregroundColor: r.text2`) — saqlash tugmasi
+            bilan raqobatlashmasligi uchun. */}
+        <Button
+          block
+          variant="ghost"
+          disabled={saving}
+          onClick={leave}
+          style={{ minHeight: 48, color: 'var(--r-text2)', fontSize: 15 }}
+        >
+          Bekor qilish
+        </Button>
       </div>
 
       <Modal
@@ -356,7 +366,7 @@ function EditRow({ icon, label, value, onChange, hint, type = 'text', error, isL
     <label
       className="flex items-center"
       style={{
-        gap: 12, minHeight: 60, padding: '12px 14px', cursor: 'text',
+        gap: 12, minHeight: 64, padding: '11px 14px', cursor: 'text',
         borderBottom: isLast && !error ? 'none' : '1px solid var(--r-border)',
         background: tone === null ? 'transparent' : `color-mix(in srgb, ${tone} 6%, transparent)`,
       }}
@@ -395,7 +405,7 @@ function LevelRow({ value, onChange, error }: {
   error?: string;
 }) {
   return (
-    <label className="flex items-center" style={{ gap: 12, minHeight: 60, padding: '12px 14px' }}>
+    <label className="flex items-center" style={{ gap: 12, minHeight: 64, padding: '11px 14px' }}>
       <span className="flex items-center justify-center shrink-0" style={{
         width: 36, height: 36, borderRadius: 11,
         background: error ? 'var(--r-err-tint)' : 'var(--r-tint)',
@@ -473,7 +483,7 @@ function SubjectsPicker({ selected, onToggle }: {
               fontSize: 14, fontWeight: 700, margin: '0 8px',
               color: on ? 'var(--r-text)' : 'var(--r-text2)',
             }}>
-              {option.name}
+              {subjectName(option.name)}
             </span>
             {on
               ? <CheckCircle2 className="w-[18px] h-[18px] shrink-0" strokeWidth={2} style={{ color: 'var(--r-primary)' }} />

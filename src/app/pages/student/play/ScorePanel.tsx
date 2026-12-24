@@ -161,7 +161,7 @@ function SplitBar({
 function Stat({ label, value, dot }: { label: string; value: string; dot?: string }) {
   return (
     <div className="flex-1 min-w-0" style={{
-      padding: '9px 7px', borderRadius: 14,
+      padding: '9px 7px', borderRadius: 12,
       background: 'color-mix(in srgb, var(--r-on-panel) 10%, transparent)',
     }}>
       <div className="r-title tabular-nums" style={{

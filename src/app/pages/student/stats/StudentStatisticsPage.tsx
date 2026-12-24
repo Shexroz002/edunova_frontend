@@ -87,7 +87,7 @@ export function StudentStatisticsPage() {
   return (
     <Content maxWidth={760} className="py-4 pb-10">
       <h1 className="r-title" style={{
-        fontSize: 24, fontWeight: 700, color: 'var(--r-text)', minHeight: 48, marginBottom: 4,
+        fontSize: 22, fontWeight: 700, color: 'var(--r-text)', minHeight: 48, marginBottom: 4,
       }}>
         Statistika
       </h1>

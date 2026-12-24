@@ -85,7 +85,7 @@
   --r-tint: #212B29;
   --r-err-tint: #3A2421;
   --r-acc-tint: #3A3020;
-  --r-avatar: #2A3A38;
+  --r-avatar: #28403E;
 }
 
 /*
@@ -406,4 +406,26 @@
 @media (max-width: 343px) {
   .home-today-actions { flex-direction: column; }
   .home-today-actions > * { width: 100%; }
+}
+
+/*
+  Test ishlash — holat paneli tor ekranda.
+
+  Mobilda `LayoutBuilder` qatorni 400 dp dan tor deb topsa, yorliqlar bittadan
+  bo'lak beradi: taymer belgisini tashlaydi (raqam qoladi), "Vaqtsiz" esa
+  so'zini tashlaydi (belgi qoladi) — shunda "Savol 12 / 30" o'z raqamini
+  saqlaydi va sarlavha kesilmay, bir oz kichrayadi.
+
+  400 dp o'sha yerda qatorning kengligi; panelning har ikki yonida 16 px bo'sh
+  joy borligini qo'shsak, web'dagi ekvivalenti 432 px bo'ladi.
+*/
+.play-count { font-size: 24px; }
+
+@media (max-width: 432px) {
+  .play-count { font-size: 20px; }
+  .play-timer-icon { display: none; }
+  .play-untimed-label { display: none; }
+  /* Mobilda holat panelida chiqish tugmasi yo'q; tor ekranda web ham uni
+     tashlaydi, aks holda sarlavha "Savo…" bo'lib kesiladi. */
+  .play-exit { display: none; }
 }

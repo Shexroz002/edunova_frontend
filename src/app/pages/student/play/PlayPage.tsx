@@ -180,11 +180,18 @@ export function PlayPage() {
         style={{ padding: '10px 16px 12px', borderBottom: '1px solid var(--r-border)', background: 'var(--r-surface)' }}
       >
       <div className="flex items-center gap-2">
+        {/*
+          Mobilda bu tugma yo'q — u yerda chiqish tizimning orqaga ishorasi
+          bilan bo'ladi. Web'da sichqoncha uchun ko'rinadigan yo'l kerak,
+          lekin tor ekranda u "Savol 12 / 30" dan joy o'g'irlab, sarlavhani
+          kesib qo'yadi; shuning uchun 432 px dan tor ekranda yashiriladi va
+          brauzerning orqaga tugmasi qoladi (u ham shu oynani ochadi).
+        */}
         <button
           type="button"
           aria-label="Chiqish"
           onClick={() => setConfirmLeave(true)}
-          className="flex items-center justify-center shrink-0"
+          className="play-exit flex items-center justify-center shrink-0"
           style={{
             width: 44, height: 44, borderRadius: 'var(--r-radius-btn)',
             background: 'var(--r-surface)', border: '1px solid var(--r-border)', color: 'var(--r-text)',
@@ -297,8 +304,12 @@ export function PlayPage() {
               <span className="truncate">Oldingi</span>
             </button>
             {isLast ? (
-              <Button block icon={<Check className="w-5 h-5" strokeWidth={2.6} />}
-                loading={play.submitting} onClick={() => setConfirmSubmit(true)}>
+              <Button
+                icon={<Check className="w-5 h-5" strokeWidth={2.6} />}
+                loading={play.submitting}
+                onClick={() => setConfirmSubmit(true)}
+                style={{ flex: 1, minWidth: 0, padding: '0 12px' }}
+              >
                 Yakunlash
               </Button>
             ) : (
@@ -325,22 +336,19 @@ export function PlayPage() {
           className="hidden xl:flex flex-col shrink-0 overflow-auto"
           style={{ width: 300, borderLeft: '1px solid var(--r-border)', background: 'var(--r-surface)', padding: 16, gap: 14 }}
         >
-          <div>
-            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--r-text2)' }}>Javob berilgan</p>
-            <p className="r-title tabular-nums" style={{ fontSize: 24, fontWeight: 700, color: 'var(--r-text)' }}>
-              {answeredCount} / {total}
+          <div className="flex flex-col" style={{ gap: 4 }}>
+            <p className="r-title" style={{ fontSize: 20, fontWeight: 700, color: 'var(--r-text)' }}>Savollar</p>
+            <p className="tabular-nums" style={{ fontSize: 14, color: 'var(--r-text2)' }}>
+              {answeredCount} / {total} javob berildi
             </p>
-            <div style={{ height: 8, borderRadius: 4, background: 'var(--r-tint)', overflow: 'hidden', marginTop: 8 }}>
-              <div style={{ width: `${progress}%`, height: 8, background: 'var(--r-primary)' }} />
-            </div>
           </div>
 
-          {grid}
           <MapLegend items={LEGEND} />
+          {grid}
 
           <div className="mt-auto">
             <Button block loading={play.submitting} onClick={() => setConfirmSubmit(true)}>
-              Yakunlash
+              Testni yakunlash
             </Button>
           </div>
         </aside>

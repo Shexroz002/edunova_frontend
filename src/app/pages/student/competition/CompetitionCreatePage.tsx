@@ -148,11 +148,20 @@ export function StudentCompetitionPage() {
         {error !== null && <ErrorBanner>{error}</ErrorBanner>}
       </div>
 
-      {/* Qadalgan oyoq: nima yaratilishi va za'faron boshlash — yoki test
-          tanlangunicha yuqoriga ko'rsatkich va qulflangan kulrang tugma. */}
+      {/*
+        Nima yaratilishi va za'faron boshlash — yoki test tanlangunicha
+        yuqoriga ko'rsatkich va qulflangan kulrang tugma.
+
+        Mobilda bu panel ekran oyog'iga qadalgan. Web'da `position: sticky`
+        turgan edi, lekin u hech qachon ishlamagan: qobiqdagi `main` ga
+        `overflow-auto` qo'yilgan, balandligi esa cheklanmagan — ya'ni u
+        aylanmaydi va sticky yopishadigan narsa topolmaydi (aylanadigani
+        oynaning o'zi). Shuning uchun yolg'on va'da olib tashlandi; panel
+        oddiy oqimda, sahifaning oxirida turadi. Haqiqiy qadash uchun qobiq
+        o'zgarishi kerak — `PLAN.md` da yozib qo'yilgan.
+      */}
       <div style={{
-        position: 'sticky', bottom: 0, marginTop: 16,
-        padding: '14px 0 16px', background: 'var(--r-bg)',
+        marginTop: 16, padding: '14px 0 16px', background: 'var(--r-bg)',
         borderTop: '1px solid var(--r-border)',
       }}>
         {quiz !== null ? (

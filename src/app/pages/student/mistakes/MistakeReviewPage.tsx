@@ -4,7 +4,8 @@ import {
   AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, RefreshCw,
 } from 'lucide-react';
 import {
-  Button, Content, EmptyState, ErrorView, LoadingView, MathText, OptionCard,
+  Button, Content, EmptyState, ErrorView, LoadingView, MarkdownTable, MathText, OptionCard,
+  parseTable,
   type OptionState,
 } from '../../../components/registon';
 import { subjectName } from '../../../lib/subject';
@@ -175,6 +176,7 @@ function ReviewQuestion({
   onNext: () => void;
 }) {
   const answered = result !== null;
+  const tableRows = parseTable(question.tableMarkdown);
   const meta = [subjectName(question.subject), question.topic?.trim()]
     .filter((part) => part && part !== '')
     .join(', ');
@@ -210,15 +212,13 @@ function ReviewQuestion({
         />
       </div>
 
-      {question.tableMarkdown?.trim() && (
-        <pre className="overflow-x-auto" style={{
-          margin: '12px 0 0', padding: '12px 14px', borderRadius: 'var(--r-radius-card)',
-          background: 'var(--r-bg)', color: 'var(--r-text2)',
-          fontFamily: 'ui-monospace, monospace', fontSize: 12.5, lineHeight: 1.7,
-        }}>
-          {question.tableMarkdown}
-        </pre>
-      )}
+      {/*
+        Mobil bu yerda `MarkdownTable` chizadi; web esa xom markdownni
+        `<pre>` ichida ko'rsatardi — jadvalli savol o'qib bo'lmas holga
+        kelardi. Endi savol ko'rsatiladigan hamma ekran bitta chizg'ichni
+        ishlatadi.
+      */}
+      {tableRows.length > 0 && <MarkdownTable rows={tableRows} />}
 
       {question.imageUrls.map((url) => (
         <img

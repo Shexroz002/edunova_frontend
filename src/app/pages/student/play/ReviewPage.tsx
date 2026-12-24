@@ -151,6 +151,15 @@ function ReviewBody({ items }: { items: ReviewItem[] }) {
     setPosition(0);
   };
 
+  /*
+    Har bir savol o'z tepasidan boshlanadi. Mobilda buni aylantirish
+    ko'rinishining kaliti qiladi: uzun savolni oxirigacha o'qib "Keyingi" ni
+    bosgan o'quvchi keyingisini yarmidan ko'rib qolardi.
+  */
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [filter, position]);
+
   return (
     <ReviewFrame onBack={() => navigate(-1)} onMap={() => setMapOpen(true)}>
       <Filters
@@ -285,6 +294,11 @@ function Question({
         </p>
       )}
 
+      {/*
+        Mobilda noto'g'ri yoki javobsiz savol ostida "Nega?" tugmasi turadi va
+        u `solution/*` ekranlarini ochadi. O'sha modul qamrovdan tashqari
+        (PLAN.md 2-bo'limi), shuning uchun bu yerda ham yo'q.
+      */}
       <div style={{ marginTop: 12 }}>
         <QuestionView<ReviewOption>
           key={item.question.id}
@@ -326,13 +340,18 @@ function Filters({
         onClick={() => onFilter(value)}
         className="flex-1 flex items-center justify-center min-w-0"
         style={{
-          height: 42, gap: 5, borderRadius: 10, border: 0,
+          height: 44, gap: 4, borderRadius: 12, border: 0,
           background: selected ? 'var(--r-surface)' : 'transparent',
           boxShadow: selected ? '0 1px 2px color-mix(in srgb, var(--r-text) 20%, transparent)' : 'none',
         }}
       >
+        {/*
+          Mobilda yozuv 15 px va sig'masa `FittedBox` uni kichraytiradi; web'da
+          bunday imkon yo'q, shuning uchun uchta bo'lim 330 px da ham butun
+          qolishi uchun o'lcham oldindan 14 px qilingan.
+        */}
         <span className="truncate" style={{
-          fontSize: 13, fontWeight: selected ? 700 : 600,
+          fontSize: 14, fontWeight: 600,
           color: selected ? 'var(--r-text)' : 'var(--r-text2)',
         }}>
           {FILTER_NAMES[value]}
@@ -341,7 +360,7 @@ function Filters({
         <span className="tabular-nums shrink-0" style={{
           padding: '1px 7px', borderRadius: 999,
           background: selected ? 'var(--r-tint)' : 'transparent',
-          fontSize: 12, fontWeight: 700, color: count === 0 ? 'var(--r-text2)' : countTone,
+          fontSize: 13, fontWeight: 600, color: count === 0 ? 'var(--r-text2)' : countTone,
         }}>
           {count}
         </span>
@@ -350,7 +369,7 @@ function Filters({
   };
 
   return (
-    <div className="flex" style={{ gap: 4, padding: 4, borderRadius: 14, background: 'var(--r-tint)' }}>
+    <div className="flex" style={{ gap: 4, padding: 4, borderRadius: 16, background: 'var(--r-tint)' }}>
       {segment('all', total, 'var(--r-primary)')}
       {segment('wrong', wrong, 'var(--r-error)')}
       {segment('unanswered', unanswered, 'var(--r-text2)')}

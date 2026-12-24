@@ -3,8 +3,8 @@ import { useNavigate, useParams } from 'react-router';
 import { ArrowLeft, ChevronRight, HelpCircle, Play } from 'lucide-react';
 import { subjectName, subjectStyle } from '../../../lib/subject';
 import {
-  Button, Card, Content, EmptyState, ErrorView, LoadingView, MathText, Modal,
-  OptionCard, SectionHeading,
+  Button, Card, Content, EmptyState, ErrorView, LoadingView, MarkdownTable, MathText, Modal,
+  OptionCard, SectionHeading, parseTable,
 } from '../../../components/registon';
 import {
   asSummary, countOf, detailSuggestedMinutes, difficultyLabel, fetchQuestion, fetchQuizDetail,
@@ -270,6 +270,8 @@ function QuestionPreview({
 
   useEffect(() => { if (open) load(); }, [open, load]);
 
+  const tableRows = parseTable(content?.tableMarkdown);
+
   return (
     <Modal
       open={open}
@@ -287,18 +289,9 @@ function QuestionPreview({
         <div className="flex flex-col" style={{ gap: 14 }}>
           <MathText text={content.text} style={{ fontSize: 16, lineHeight: 1.5, color: 'var(--r-text)' }} />
 
-          {content.tableMarkdown && (
-            <pre
-              className="overflow-x-auto"
-              style={{
-                margin: 0, padding: '12px 14px', borderRadius: 'var(--r-radius-card)',
-                background: 'var(--r-bg)', color: 'var(--r-text2)',
-                fontFamily: 'ui-monospace, monospace', fontSize: 12.5, lineHeight: 1.7,
-              }}
-            >
-              {content.tableMarkdown}
-            </pre>
-          )}
+          {/* Mobilda bu ko'rinish to'liq `QuestionView` ni chizadi, ya'ni
+              jadval ham haqiqiy jadval bo'ladi. */}
+          {tableRows.length > 0 && <MarkdownTable rows={tableRows} />}
 
           {content.imageUrls.map((url) => (
             <img
