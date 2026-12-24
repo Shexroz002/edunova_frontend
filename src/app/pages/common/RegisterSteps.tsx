@@ -30,11 +30,15 @@ export function RegisterHero({ step, progress, title, subtitle, onBack }: {
 
   return (
     <div
-      className="relative overflow-hidden shrink-0 flex flex-col"
+      className="auth-hero-panel auth-hero-pad relative overflow-hidden shrink-0 flex flex-col"
       style={{
-        gap: 14, padding: '20px 22px', color: '#FFFFFF',
+        gap: 14, color: '#FFFFFF',
         background: 'linear-gradient(160deg, var(--r-primary-fill) 0%, #0B4D4D 100%)',
-        borderRadius: '0 0 32px 32px',
+        // Keng ekranda panel chapda butun balandlikni egallaydi va mazmuni
+        // markazga yig'iladi (`registon.css`).
+        height: 'var(--auth-hero-h, auto)',
+        borderRadius: 'var(--auth-hero-r, 0 0 32px 32px)',
+        justifyContent: 'var(--auth-hero-justify, flex-start)',
       }}
     >
       <span aria-hidden="true" style={{
@@ -46,7 +50,8 @@ export function RegisterHero({ step, progress, title, subtitle, onBack }: {
         className="auth-hover flex items-center justify-center"
         style={{
           ['--tilt' as string]: '8deg',
-          position: 'absolute', right: 24, top: 80, width: 46, height: 46, borderRadius: 15,
+          position: 'absolute', right: 'var(--auth-cap-right, 24px)', top: 'var(--auth-cap-top, 80px)',
+          width: 46, height: 46, borderRadius: 15,
           background: 'var(--r-accent)', color: 'var(--r-on-accent)',
           boxShadow: '0 10px 20px rgba(0,0,0,0.2)', animationDuration: '4.4s',
         }}
@@ -86,11 +91,13 @@ export function RegisterHero({ step, progress, title, subtitle, onBack }: {
         </button>
       </div>
 
-      <div className="relative flex flex-col" style={{ gap: 4, paddingRight: 58 }}>
-        <h1 className="r-title" style={{ margin: 0, fontSize: 27, fontWeight: 700, lineHeight: 1.1 }}>
+      <div className="auth-hero-head relative flex flex-col" style={{ gap: 4 }}>
+        <h1 className="r-title auth-hero-h2" style={{ margin: 0, fontWeight: 700, lineHeight: 1.1 }}>
           {title}
         </h1>
-        <p style={{ margin: 0, fontSize: 14, color: 'rgba(255,255,255,0.8)' }}>{subtitle}</p>
+        <p className="auth-hero-lead2" style={{ margin: 0, color: 'rgba(255,255,255,0.8)' }}>
+          {subtitle}
+        </p>
       </div>
 
       <div

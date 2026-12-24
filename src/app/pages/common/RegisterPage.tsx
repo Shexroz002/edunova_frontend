@@ -253,7 +253,8 @@ export function RegisterPage() {
 
   return (
     <RegistonPage>
-      <div className="mx-auto w-full flex flex-col" style={{ maxWidth: 460, flex: 1 }}>
+      <div className="auth-shell">
+        <div className="auth-side">
         <RegisterHero
           step={step}
           progress={step > 1 ? 1 : (
@@ -265,7 +266,9 @@ export function RegisterPage() {
           subtitle={subtitle}
           onBack={step > 1 ? () => setStep((value) => (value - 1) as 1 | 2) : undefined}
         />
+        </div>
 
+        <div className="auth-form">
         <div className="flex-1 flex flex-col" style={{ gap: 14, padding: '18px 22px 0' }}>
           {step === 1 && (
             <StepData
@@ -374,6 +377,7 @@ export function RegisterPage() {
               </Link>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </RegistonPage>

@@ -15,11 +15,14 @@ export function AuthHero({ title, subtitle }: { title: string; subtitle: string 
 
   return (
     <div
-      className="relative overflow-hidden shrink-0"
+      className="auth-hero-panel relative overflow-hidden shrink-0"
       style={{
-        height: 318,
+        // Keng ekranda panel butun balandlikka cho'ziladi va burchagi
+        // to'g'rilanadi — qiymatlarni `registon.css` o'zgaruvchilar orqali
+        // beradi.
+        height: 'var(--auth-hero-h, 318px)',
         background: 'linear-gradient(160deg, var(--r-primary-fill) 0%, #0B4D4D 100%)',
-        borderRadius: '0 0 36px 36px',
+        borderRadius: 'var(--auth-hero-r, 0 0 36px 36px)',
       }}
     >
       {/* Za'faron yorug'lik va ikkita halqa. */}
@@ -36,7 +39,7 @@ export function AuthHero({ title, subtitle }: { title: string; subtitle: string 
         border: '1px solid rgba(255,255,255,0.10)',
       }} />
 
-      <div className="relative flex items-center justify-between" style={{ padding: '22px 22px 0' }}>
+      <div className="auth-hero-top relative flex items-center justify-between">
         <span className="r-title" style={{
           fontSize: 24, fontWeight: 700, color: '#FFFFFF', letterSpacing: '-0.01em',
         }}>
@@ -59,18 +62,21 @@ export function AuthHero({ title, subtitle }: { title: string; subtitle: string 
         </button>
       </div>
 
-      <Stickers />
+      <span aria-hidden="true" className="auth-stickers">
+        <Stickers />
+      </span>
 
-      <div style={{
-        position: 'absolute', left: 22, right: 22, bottom: 30,
+      <div className="auth-hero-foot" style={{
         display: 'flex', flexDirection: 'column', gap: 6, color: '#FFFFFF',
       }}>
-        <h1 className="r-title" style={{
-          margin: 0, fontSize: 30, fontWeight: 700, lineHeight: 1.1,
+        <h1 className="r-title auth-hero-title" style={{
+          margin: 0, fontWeight: 700, lineHeight: 1.1,
         }}>
           {title}
         </h1>
-        <p style={{ margin: 0, fontSize: 15, color: 'rgba(255,255,255,0.8)' }}>{subtitle}</p>
+        <p className="auth-hero-lead" style={{ margin: 0, color: 'rgba(255,255,255,0.8)' }}>
+          {subtitle}
+        </p>
       </div>
     </div>
   );

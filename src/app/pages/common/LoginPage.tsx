@@ -110,12 +110,15 @@ export function LoginPage() {
 
   return (
     <RegistonPage>
-      <div className="mx-auto w-full flex flex-col" style={{ maxWidth: 460, flex: 1 }}>
-        <AuthHero
-          title="Xush kelibsiz!"
-          subtitle="O‘quvchilar uchun ilova — bilimingizni sinab ko‘ring"
-        />
+      <div className="auth-shell">
+        <div className="auth-side">
+          <AuthHero
+            title="Xush kelibsiz!"
+            subtitle="O‘quvchilar uchun ilova — bilimingizni sinab ko‘ring"
+          />
+        </div>
 
+        <div className="auth-form">
         <form
           onSubmit={handleLogin}
           className="flex-1 flex flex-col"
@@ -236,12 +239,14 @@ export function LoginPage() {
               : ready ? '' : 'Ikkala maydonni to‘ldiring'}
           </span>
 
-          <div style={{ flex: 1 }} />
+          {/* Telefonda pastki qatorni ekran oyog'iga suradi; keng ekranda
+              forma markazda turgani uchun bu bo'shliq yopiladi. */}
+          <div className="auth-spacer" style={{ flex: 1 }} />
 
           <div
-            className="flex items-center justify-center"
+            className="auth-foot flex items-center justify-center"
             style={{
-              margin: '0 -22px', padding: '16px 22px 26px', gap: 6,
+              padding: '16px 22px 26px', gap: 6,
               borderTop: '1px solid var(--r-border)', background: 'var(--r-surface)',
               fontSize: 14, color: 'var(--r-text2)',
             }}
@@ -260,6 +265,7 @@ export function LoginPage() {
             </Link>
           </div>
         </form>
+        </div>
       </div>
     </RegistonPage>
   );

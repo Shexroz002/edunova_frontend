@@ -787,6 +787,28 @@ belgi bilan; `error` dagi inglizcha provayder matni ("Mistral API returned 500")
 20 ta savol · AI yordamida" ✅. 375 va 664 px, qorong'i va yorug' mavzuda gorizontal
 scroll yo'q; faqat fayl nomi ataylab bir qatorda kesiladi (mobilda ham shunday).
 
+### Kirish va ro'yxat — keng ekran uchun (2026-12-24)
+
+Egasining so'rovi bo'yicha. Mobilda bu ikki ekran bitta ustun: tepasida turkuaz
+panel, ostida forma. Web'da katta monitorda shu ustun 460 px bo'lib markazda
+turardi va ekranning uchdan ikki qismi bo'sh qolardi.
+
+**1024 px dan keng ekranda** sahifa ikkiga bo'linadi: chapda panel butun
+balandlikka cho'ziladi (46 %), o'ngda forma markazda (460 px gacha). Panelda
+sarlavha 30→40 px (ro'yxatda 27→36), stikerlar panelning o'rtasiga yig'iladi,
+nom va salomlashuv bitta 48 px chiziqdan boshlanadi. Kirishdagi pastki qator
+ekran oyog'iga yopishgan tasma emas, yumaloq kartaga aylanadi.
+
+**1023 px gacha hech narsa o'zgarmadi** — o'sha 460 px li ustun, o'sha 318 px li
+panel, o'sha yumaloq pastki burchaklar. Tekshirildi: 390 px da panel 390×318,
+pastki qator butun kenglikda; 1023 px da qobiq hamon `flex` va 460 px.
+
+Diqqat: panelning balandligi, burchagi va shriftlari komponentda `style` bilan
+yozilgani uchun klass ularni bosib o'tolmaydi. Shuning uchun o'zgaradigan
+qiymatlar CSS o'zgaruvchilariga (`--auth-hero-h`, `--auth-hero-r`,
+`--auth-cap-top`) yoki klasslarga ko'chirildi. **Forma mantig'i, so'rovlar va
+tekshiruvlar tegilmadi.**
+
 ### Ochiq texnik savol: qobiqdagi `main` aylanmaydi
 
 `StudentLayout` da `<main className="flex-1 overflow-auto …">` turibdi, lekin uning

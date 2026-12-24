@@ -429,3 +429,113 @@
      tashlaydi, aks holda sarlavha "Savo…" bo'lib kesiladi. */
   .play-exit { display: none; }
 }
+
+/*
+  Kirish va ro'yxatdan o'tish — keng ekran uchun ikki ustun.
+
+  Telefon va planshetda sahifa oldingidek: 460 px li ustun, tepasida turkuaz
+  panel, ostida forma. 1024 px dan keng ekranda esa panel chapga, butun
+  balandlikka cho'ziladi va forma o'ngda markazda turadi — aks holda katta
+  monitorda sahifaning uchdan ikki qismi bo'sh qolardi.
+
+  Panelning balandligi va burchagi `--auth-hero-h` / `--auth-hero-r` orqali
+  beriladi, chunki ularning qiymati komponentda `style` bilan yozilgan va
+  oddiy klass uni bosib o'tolmaydi.
+*/
+.auth-shell {
+  flex: 1;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-shell > .auth-form {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Stikerlar qutisi panelni to'liq qoplaydi; keng ekranda o'rtaga ko'chadi. */
+.auth-stickers { position: absolute; inset: 0; }
+
+/* Panelning tepasidagi nom va mavzu tugmasi. */
+.auth-hero-top { padding: 22px 22px 0; }
+.auth-hero-pad { padding: 20px 22px; }
+
+/* Panel oyog'idagi salomlashuv. */
+.auth-hero-foot { position: absolute; left: 22px; right: 22px; bottom: 30px; }
+.auth-hero-title { font-size: 30px; }
+.auth-hero-lead { font-size: 15px; }
+.auth-hero-h2 { font-size: 27px; }
+.auth-hero-lead2 { font-size: 14px; }
+.auth-hero-head { padding-right: 58px; }
+
+/* Telefonda pastki qator ekran oyog'ida turadi. */
+.auth-foot { margin: 0 -22px; }
+
+@media (min-width: 1024px) {
+  .auth-shell {
+    max-width: none;
+    margin: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .auth-shell > .auth-side {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .auth-shell > .auth-form {
+    align-items: center;
+    justify-content: center;
+    padding: 48px 40px;
+  }
+
+  /* Forma ustuni o'z kengligini saqlaydi, panel esa qolganini oladi. */
+  .auth-shell > .auth-form > * {
+    width: 100%;
+    max-width: 460px;
+  }
+
+  .auth-hero-panel {
+    --auth-hero-h: 100%;
+    --auth-hero-r: 0;
+    --auth-hero-justify: center;
+  }
+
+  /* Forma mazmuni bo'yicha o'lchanadi, aks holda u ustunni cho'zib
+     yuboradi va markazda turmaydi. */
+  .auth-shell > .auth-form > * { flex: none; }
+  .auth-spacer { display: none; }
+  .auth-foot { margin: 0; border-radius: 16px; border: 1px solid var(--r-border); }
+
+  /* Nom, stikerlar va salomlashuv bitta chiziqdan boshlanadi. */
+  .auth-hero-top { padding: 32px 48px 0; }
+  .auth-hero-pad { padding: 32px 48px; }
+  .auth-hero-foot { left: 48px; right: 48px; bottom: 56px; }
+  .auth-hero-title { font-size: 40px; }
+  .auth-hero-lead { font-size: 17px; }
+  .auth-hero-h2 { font-size: 36px; }
+  .auth-hero-lead2 { font-size: 16px; }
+  /* Nom va mavzu tugmasi o'z qatorida turadi, sarlavha butun kenglikni oladi. */
+  .auth-hero-head { padding-right: 0; }
+  .auth-hero-panel { --auth-cap-right: 48px; --auth-cap-top: 15%; }
+
+  /*
+    Stikerlar panelning tepasiga emas, o'rtasiga yig'iladi: ularning
+    koordinatalari 318 px li qutiga mo'ljallangan, shuning uchun quti
+    o'zi ko'chiriladi, stikerlar emas.
+  */
+  .auth-stickers {
+    top: 50%;
+    bottom: auto;
+    height: 318px;
+    transform: translateY(-58%);
+  }
+}
