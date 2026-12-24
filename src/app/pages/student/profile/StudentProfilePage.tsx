@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   Building2, ChevronRight, GraduationCap, LogOut, Mail, Moon, Pencil, Phone,
 } from 'lucide-react';
@@ -9,6 +9,7 @@ import { clearStoredAuthSession } from '../../../lib/auth';
 import { clearCurrentUserCache, useCurrentUser, type CurrentUser } from '../../../lib/currentUser';
 import { avatarHue } from '../../../lib/registon';
 import { subjectStyle } from '../../../lib/subject';
+import { isTelegram } from '../../../lib/telegram';
 import { DUEL_RECORDS_SHOWN } from '../../../lib/features';
 import { fetchDuelOverview } from '../home/api';
 import { fetchOverall } from '../stats/api';
@@ -82,8 +83,25 @@ export function StudentProfilePage() {
           <Subjects names={subjectNamesOf(user)} onEdit={edit} />
           <div className="md:hidden"><Details user={user} onEdit={edit} /></div>
           <Settings />
-          <div style={{ marginTop: 24 }}>
-            <LogoutButton onClick={() => setLoggingOut(true)} />
+          {/* Telegramda kirish avtomatik: chiqqan odam darhol qayta kirardi. */}
+          {!isTelegram() && (
+            <div style={{ marginTop: 24 }}>
+              <LogoutButton onClick={() => setLoggingOut(true)} />
+            </div>
+          )}
+
+          {/*
+            Akkauntni o'chirish — chiqishdan pastda va xira: bu qaytarib
+            bo'lmaydigan amal, shoshib bosilmasligi kerak. Sahifaning o'zi
+            ochiq (`/delete-account`), shuning uchun Telegramda ham ishlaydi.
+          */}
+          <div className="flex justify-center" style={{ marginTop: 18 }}>
+            <Link
+              to="/delete-account"
+              style={{ fontSize: 14, fontWeight: 600, color: 'var(--r-text2)', textDecoration: 'underline' }}
+            >
+              Akkauntni o‘chirish
+            </Link>
           </div>
         </div>
       </div>

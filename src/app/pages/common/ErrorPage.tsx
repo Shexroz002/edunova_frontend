@@ -3,6 +3,7 @@ import { isRouteErrorResponse, useNavigate, useRouteError } from 'react-router';
 import { Button, RegistonPage } from '../../components/registon';
 import { useTheme } from '../../components/ThemeContext';
 import { getDefaultRouteForRole, getStoredAuthSession, getStoredUserRole } from '../../lib/auth';
+import { isTelegram } from '../../lib/telegram';
 
 function describe(error: unknown, notFound: boolean) {
   if (notFound || (isRouteErrorResponse(error) && error.status === 404)) {
@@ -42,8 +43,10 @@ function ErrorPageView({ error, notFound }: { error: unknown; notFound: boolean 
 
   const session = getStoredAuthSession();
   const role = getStoredUserRole();
-  const homePath = session?.access_token ? getDefaultRouteForRole(role) : '/login';
-  const homeLabel = session?.access_token ? 'Bosh sahifaga' : 'Kirish sahifasiga';
+  // Telegramda kirish sahifasi yo'q: bosh sahifaning himoyasi o'zi kiradi.
+  const signedOutPath = isTelegram() ? '/student' : '/login';
+  const homePath = session?.access_token ? getDefaultRouteForRole(role) : signedOutPath;
+  const homeLabel = session?.access_token || isTelegram() ? 'Bosh sahifaga' : 'Kirish sahifasiga';
 
   // Mobilda xato ekrani umuman yo'q, shuning uchun sahifa Registon dizayn
   // tizimida qayta chiziladi (topshiriqning 4-qoidasi). O'qituvchi roli

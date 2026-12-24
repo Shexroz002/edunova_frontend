@@ -5,6 +5,7 @@ import { Button, EmptyState, Modal } from '../../../components/registon';
 import { useCurrentUser } from '../../../lib/currentUser';
 import { resolveMediaUrl } from '../../../components/registon';
 import { subjectName } from '../../../lib/subject';
+import { useTelegramBack } from '../../../lib/telegramBack';
 import { PlayView, OfflinePill } from './PlayView';
 import { ResultView } from './ResultView';
 import { SearchView } from './SearchView';
@@ -44,6 +45,8 @@ export function DuelPage() {
     if (inPlay) setLeaving(true);
     else leave();
   };
+  // VS sahnasi bir necha soniya turadi va undan chiqish yo'li yo'q.
+  useTelegramBack(() => { if (duel.phase !== 'matched') askLeave(); });
 
   // Brauzerning yopilishi o'yin o'rtasida tasdiqsiz bo'lmasin.
   useEffect(() => {
@@ -59,10 +62,10 @@ export function DuelPage() {
   const myImage = resolveMediaUrl(user?.profile_image);
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: 'var(--r-bg)' }}>
+    <div className="flex-1 flex flex-col" style={{ background: 'var(--r-bg)' }}>
       {/* Ulanish uzilganida — qayerda bo'lmasin — yuqori o'ng burchakda. */}
       {isOffline(duel.socket) && (
-        <div className="fixed z-20 flex justify-end" style={{ top: 12, right: 12 }}>
+        <div className="fixed z-20 flex justify-end" style={{ top: 'calc(12px + var(--r-safe-top))', right: 'calc(12px + var(--r-safe-right))' }}>
           <OfflinePill />
         </div>
       )}

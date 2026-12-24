@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, ReactNode } from 'react';
 import { getStoredUserRole, type AppUserRole } from '../lib/auth';
+import { isTelegram } from '../lib/telegram';
 
 export interface StatPalette {
   iconBg: string;
@@ -145,12 +146,13 @@ function getDefaultIsDark(role: AppUserRole) {
     return false;
   }
 
-  return true;
+  // Botda standart — kunduzgi, Telegramning o'z mavzusidan qat'i nazar.
+  return !isTelegram();
 }
 
 /**
  * Tanlangan mavzu — mobil `ThemeModeController` dagi kabi `theme_mode`
- * kalitida saqlanadi (standart: qorong'i).
+ * kalitida saqlanadi (standart: qorong'i, Telegramda — kunduzgi).
  *
  * Har marshrut o'z `ThemeProvider` ini yaratadi, shuning uchun saqlanmasa
  * mavzu har o'tishda standartga qaytardi. O'qituvchi sahifalari o'zgarmaydi:

@@ -7,6 +7,7 @@ import {
   Button, Content, EmptyState, ErrorView, LoadingView, Modal, Toast, UserAvatar,
 } from '../../../components/registon';
 import { useCurrentUser } from '../../../lib/currentUser';
+import { useTelegramBack } from '../../../lib/telegramBack';
 import { ChatEntryCard, RoomChatSheet } from './RoomChat';
 import { RoomCard } from './RoomCard';
 import { SeatOrbit } from './SeatOrbit';
@@ -101,6 +102,9 @@ export function StudentWaitingRoomPage() {
     }
     navigate(-1);
   };
+
+  // Hisob boshlangach xona o'zi o'yinga o'tadi — chiqish so'ralmaydi.
+  useTelegramBack(() => { if (!countdown) setLeaving(true); });
 
   if (countdown) return <StartCountdown onDone={goToPlay} />;
 

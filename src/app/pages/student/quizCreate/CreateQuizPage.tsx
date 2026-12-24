@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import { Content } from '../../../components/registon';
+import { useTelegramBack } from '../../../lib/telegramBack';
 import { LIMITS, formatSize, startAiJob, startPdfJob, type QuizJob, type Subject } from './api';
 import { JobProgress, type JobSource } from './JobProgress';
 import { MethodStep, type Method } from './MethodStep';
@@ -72,6 +73,7 @@ export function CreateQuizPage() {
     else if (method !== null) setMethod(null);
     else navigate(-1);
   };
+  useTelegramBack(back);
 
   return (
     <Content width="text" className="flex flex-col" >

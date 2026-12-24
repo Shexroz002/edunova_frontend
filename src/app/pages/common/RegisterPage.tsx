@@ -376,6 +376,20 @@ export function RegisterPage() {
                 Kirish
               </Link>
             </div>
+
+            {/* Google Play talab qiladigan ochiq sahifalar. */}
+            <div className="flex items-center justify-center flex-wrap" style={{
+              gap: 6, marginTop: 10, fontSize: 13, color: 'var(--r-text2)',
+            }}>
+              <Link to="/privacy" style={{ color: 'var(--r-text2)', textDecoration: 'underline' }}>
+                Maxfiylik siyosati
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link to="/delete-account" style={{ color: 'var(--r-text2)', textDecoration: 'underline' }}>
+                Akkauntni o‘chirish
+              </Link>
+            </div>
+
           </div>
         </div>
         </div>

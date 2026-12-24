@@ -12,6 +12,7 @@ import {
   ApiError, deleteImage, diffPatch, formOf, imageTypeOf, patchIsEmpty, setCorrectOption,
   updateQuestion, uploadImage, validateForm, type QuestionForm,
 } from './api';
+import { useTelegramBack } from '../../../lib/telegramBack';
 import { ImagesCard } from './ImagesCard';
 import { CorrectAnswerCard, TopicDifficultyCard } from './MetaCards';
 import { QuestionTextCard } from './QuestionTextCard';
@@ -151,6 +152,7 @@ function Editor({ question, onReload }: {
 
   const leave = () => { setLeaving(false); navigate(-1); };
   const askLeave = () => { if (dirty) setLeaving(true); else leave(); };
+  useTelegramBack(askLeave);
 
   const save = async () => {
     const problem = validateForm(form);
@@ -465,7 +467,7 @@ function SaveBar({ status, saving, onSave }: {
       style={{
         background: 'var(--r-surface)',
         borderTop: '1px solid var(--r-border)',
-        padding: '12px 18px',
+        padding: '12px 18px calc(12px + var(--r-safe-bottom))',
       }}
     >
       <div className="mx-auto w-full flex flex-col" style={{ maxWidth: 640 }}>

@@ -758,7 +758,8 @@ function ReactionBar({ reactedAt, hidden, reaction, opponent, onReact, onToggle 
 
   return (
     <div className="sticky bottom-0" style={{
-      padding: '10px 12px 12px', background: 'var(--r-surface)',
+      padding: '10px 12px calc(12px + var(--r-safe-bottom))',
+      marginBottom: 'calc(-1 * var(--r-safe-bottom))', background: 'var(--r-surface)',
       borderTop: '1px solid var(--r-border)',
     }}>
       {/* Eng so'nggi stiker, yuboruvchisi tomonida. */}

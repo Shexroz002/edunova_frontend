@@ -1,4 +1,5 @@
-import { Navigate, Outlet, createBrowserRouter } from 'react-router';
+import { useCallback, useEffect, useReducer, useState } from 'react';
+import { Navigate, Outlet, createBrowserRouter, useLocation, useNavigate } from 'react-router';
 import { ThemeProvider } from './components/ThemeContext';
 import { CHAT_ENABLED } from './lib/features';
 import { StudentMistakesPage } from './pages/student/mistakes/StudentMistakesPage';
@@ -6,9 +7,16 @@ import { MistakeReviewPage } from './pages/student/mistakes/MistakeReviewPage';
 import { DuelLobbyPage } from './pages/student/duel/DuelLobbyPage';
 import { DuelPage } from './pages/student/duel/DuelPage';
 import { DuelReviewPage } from './pages/student/duel/DuelReviewPage';
+import { TelegramSignIn } from './TelegramGate';
+import { BotLinkPage } from './BotLinkPage';
+import { parseBotLink } from './lib/botLink';
+import { isTelegram } from './lib/telegram';
+import { useTelegramRouteBack } from './lib/telegramBack';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { StudentLayout } from './layouts/StudentLayout';
 import { getDefaultRouteForRole, getStoredAuthSession, getStoredUserRole } from './lib/auth';
+import { DeleteAccountPage } from './pages/common/DeleteAccountPage';
+import { PrivacyPage } from './pages/common/PrivacyPage';
 import { DashboardPage } from './pages/teacher/DashboardPage.tsx';
 import { StudentsPage } from './pages/teacher/StudentsPage.tsx';
 import { StudentProfilePage as TeacherStudentProfilePage } from './pages/teacher/StudentProfilePage.tsx';
@@ -120,7 +128,15 @@ function ThemedStudentChatPage() {
   );
 }
 
+/*
+  Telegram rejimida login sahifasi yo'q: sessiya yo'qolsa, ikkala himoya ham
+  shu joyning o'zida qayta kiradi. `/login` ga boradigan boshqa hamma yo'l
+  (chiqish, xato sahifasi, qobiqlar) `PublicOnlyRoute` orqali o'tadi.
+  Kirgandan keyin himoya qayta chiziladi va yangi sessiyani o'qiydi; manzil
+  o'zgarmagani uchun o'quvchi turgan sahifasida qoladi.
+*/
 function PublicOnlyRoute() {
+  const [, recheck] = useReducer((count: number) => count + 1, 0);
   const session = getStoredAuthSession();
   const role = getStoredUserRole();
 
@@ -128,18 +144,18 @@ function PublicOnlyRoute() {
     return <Navigate to={getDefaultRouteForRole(role)} replace />;
   }
 
+  if (isTelegram()) return <TelegramSignIn onReady={recheck} />;
+
   return <Outlet />;
 }
 
 function RequireRoleRoute({ allowedRole }: { allowedRole: 'teacher' | 'schoolboy' }) {
+  const [, recheck] = useReducer((count: number) => count + 1, 0);
   const session = getStoredAuthSession();
   const currentRole = getStoredUserRole();
 
-  if (!session?.access_token) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (!currentRole) {
+  if (!session?.access_token || !currentRole) {
+    if (isTelegram()) return <TelegramSignIn onReady={recheck} />;
     return <Navigate to="/login" replace />;
   }
 
@@ -148,6 +164,29 @@ function RequireRoleRoute({ allowedRole }: { allowedRole: 'teacher' | 'schoolboy
   }
 
   return <Outlet />;
+}
+
+/*
+  Ochiq huquqiy sahifalar — Google Play talabi.
+
+  Ular `PublicOnlyRoute` dan ham, `RequireRoleRoute` dan ham **tashqarida**
+  turadi: kirmagan odam ham, kirgan odam ham ochadi va Telegram rejimida
+  `TelegramSignIn` ularni to'smaydi.
+*/
+function ThemedPrivacy() {
+  return (
+    <ThemeProvider>
+      <PrivacyPage />
+    </ThemeProvider>
+  );
+}
+
+function ThemedDeleteAccount() {
+  return (
+    <ThemeProvider>
+      <DeleteAccountPage />
+    </ThemeProvider>
+  );
 }
 
 function ThemedNotFound() {
@@ -166,11 +205,36 @@ function ThemedRouteError() {
   );
 }
 
+function Root() {
+  useTelegramRouteBack();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [link, setLink] = useState(() => (isTelegram() ? parseBotLink(window.location) : null));
+  const [target, setTarget] = useState<string | null>(null);
+
+  const open = useCallback((path: string) => {
+    setTarget(path.split('?')[0]);
+    // Avval bosh sahifa: ochilgan sahifadan "Orqaga" shu yerga qaytadi.
+    navigate('/student', { replace: true });
+    if (path !== '/student') navigate(path);
+  }, [navigate]);
+
+  // Marshrutlar faqat yangi manzilda chiziladi: ildizdagi rol himoyasi
+  // ertaroq chizilsa, ochilgan sahifani `/student` bilan almashtirib yuboradi.
+  useEffect(() => {
+    if (pathname === target) setLink(null);
+  }, [pathname, target]);
+
+  if (link !== null) return <BotLinkPage link={link} onOpen={open} />;
+  return <Outlet />;
+}
+
 export const router = createBrowserRouter([
   {
     // Butun daraxt uchun bitta xato chegarasi: aks holda React Router
     // o'zining dev xato ekranini ko'rsatadi.
     ErrorBoundary: ThemedRouteError,
+    Component: Root,
     children: [
   {
     Component: PublicOnlyRoute,
@@ -268,6 +332,14 @@ export const router = createBrowserRouter([
         ],
       },
     ],
+  },
+  {
+    path: '/privacy',
+    Component: ThemedPrivacy,
+  },
+  {
+    path: '/delete-account',
+    Component: ThemedDeleteAccount,
   },
   {
     path: '*',

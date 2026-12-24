@@ -239,6 +239,49 @@ export async function finish(
   return mapFinish(sessionId, data);
 }
 
+/** Bot xonasining holati. So'rovning o'zi o'quvchining vaqtini boshlaydi. */
+export async function fetchBotRoomStatus(sessionId: number): Promise<string> {
+  const data = await call<{ status?: string }>(`/api/v1/bot/rooms/${sessionId}/state/`);
+  return String(data.status ?? '').toLowerCase();
+}
+
+/**
+ * Botdan ochilgan xona yoki kanal testini yakunlaydi.
+ *
+ * DIQQAT: bu yerda `finish` ishlatilmaydi — `finish-single-player` butun
+ * sessiyani yopadi, ya'ni birinchi tugatgan o'quvchi testni hammaga yopib
+ * qo'yardi. Xona yo'li faqat shu o'quvchining urinishini yakunlaydi va
+ * chatdagi reytingni yangilaydi, lekin javoblarni qabul qilmaydi: yetib
+ * bormaganlari avval bittalab yuboriladi.
+ */
+export async function finishBotRoom(
+  sessionId: number, answers: Map<number, string>,
+): Promise<FinishResult> {
+  // Server rad etsa (vaqt tugagan) — yakunlayveramiz; tarmoq uzilgan bo'lsa
+  // (`TypeError`) to'xtaymiz, aks holda javoblar yo'qoladi.
+  const ignoreRefusal = (error: unknown): undefined => {
+    if (error instanceof TypeError) throw error;
+    return undefined;
+  };
+
+  const saved = await fetchSavedAnswers(sessionId).catch(ignoreRefusal);
+  for (const [questionId, label] of answers) {
+    if (saved?.get(questionId) !== label) {
+      await saveAnswer(sessionId, questionId, label).catch(ignoreRefusal);
+    }
+  }
+
+  const data = await call<Record<string, unknown>>(`/api/v1/bot/rooms/${sessionId}/finish/`, {
+    method: 'POST',
+  });
+  return mapFinish(sessionId, data);
+}
+
+/** Yakka test natijasini botga yuboradi — chatga "Batafsil tahlil" keladi. */
+export function sendResultToBot(sessionId: number): Promise<void> {
+  return call<void>(`/api/v1/bot/single-player/${sessionId}/result/`, { method: 'POST' });
+}
+
 /** `FinishQuizResponse` — mobil `FinishResult.fromJson`. */
 function mapFinish(sessionId: number, data: Record<string, unknown>): FinishResult {
   const topics = Array.isArray(data.topic_statistic)

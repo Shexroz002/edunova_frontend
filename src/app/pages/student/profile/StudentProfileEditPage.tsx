@@ -7,6 +7,7 @@ import { Button, Content, ErrorBanner, LoadingView, Modal, Toast } from '../../.
 import { fetchCurrentUser, useCurrentUser, type CurrentUser } from '../../../lib/currentUser';
 import { avatarHue } from '../../../lib/registon';
 import { subjectName, subjectStyle } from '../../../lib/subject';
+import { useTelegramBack } from '../../../lib/telegramBack';
 import {
   ApiError, EDUCATION_LEVELS, completionPercent, diffPatch, fetchSubjectOptions, formOf,
   patchIsEmpty, updateProfile, uploadAvatar, validateForm,
@@ -123,6 +124,7 @@ function EditForm({ user: initialUser, onClose }: { user: CurrentUser; onClose: 
     if (dirty) setLeaving(true);
     else onClose();
   };
+  useTelegramBack(leave);
 
   const hasAvatar = localAvatar !== null || Boolean(user.profile_image);
 

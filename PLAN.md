@@ -832,3 +832,150 @@ o'zim qilmadim. Egasining javobi kerak.
   mobil olinadi — Z6 shu bilan bekor bo'ladi.
 - **Jonli tekshiruv bloklangan:** lokal baza yo'q, test hisobi uchun `EDUNOVA_TEST_USER` /
   `EDUNOVA_TEST_PASS` ham berilmagan.
+
+---
+
+## 7. Telegram Mini App (brif — 2026-12-24)
+
+> Bu bo'lim **yangi sessiya uchun topshiriq**. Ish boshlanmagan; quyida nima bor,
+> nima qilinadi va qaysi qarorlar egasidan kutilayotgani yozilgan.
+>
+> Sessiyani **`edunova_frontend` papkasida** oching va **`quiz_app` ni qo'shimcha
+> ish papkasi** qilib qo'shing — ish ikkala repoga tegadi.
+
+### 7.1 Maqsad va asosiy qaror
+
+O'quvchi tomonidagi hamma narsa Telegram ichida ishlasin. Auth esa Telegramdan
+keladi: login va ro'yxatdan o'tish sahifalari Telegram rejimida ochilmaydi.
+
+**Kod ko'chirilmaydi.** React ilovasini `quiz_app/app/bot/webapp/` ichiga
+nusxalash 25 ta ekranning ikkinchi nusxasini yaratadi va ularni abadiy sinxron
+tutishga majbur qiladi — ya'ni 6-bo'limda mobil bilan web orasida tuzatilgan
+muammoning aynan o'zi, endi o'z repomiz ichida.
+
+Telegram ilovani "ichiga olmaydi", shunchaki HTTPS havolani o'z webview'ida
+ochadi. Shuning uchun:
+
+> **Bitta kod, bitta build, ikkita kirish rejimi.** `myedunova.uz` brauzerda
+> ham ochilaveradi; Telegram ham o'shani ochadi, ilova esa ish vaqtida
+> `window.Telegram.WebApp` borligini aniqlab, boshqa auth yo'lidan ketadi.
+
+### 7.2 Nima allaqachon bor (`quiz_app`)
+
+| Nima | Qayerda | Hajm |
+|---|---|---|
+| Bot (aiogram): start, menyu, PDF/AI dan test, test xonalari, `challenge`, kanal | `app/bot/` | 6 632 qator |
+| Mini App (Vite + React): `QuizPage`, `ReviewPage`, `AnalysisPage` | `app/bot/webapp/src/` | 1 462 qator |
+| **Auth ko'prigi** | `app/bot/handlers/webapp.py` | — |
+
+Auth ko'prigi hal qiluvchi bo'lak:
+
+```
+POST /api/v1/bot/auth/   { init_data }
+  → validate_init_data()           # app/bot/services/webapp_auth.py
+  → create_access_token(user.id)   # oddiy login beradigan JWT ning AYNAN O'ZI
+  → { access_token, token_type, user_id }
+```
+
+Ya'ni frontend uchun yangi auth tizimi kerak emas — faqat tokenni boshqa yo'l
+bilan olish kerak. Bot foydalanuvchini `telegram_id` bilan haqiqiy `User` qilib
+yozadi (`app/bot/utils/registration.py`), roli `schoolboy`; frontend esa
+`schoolboy` ni allaqachon `/student` ga olib boradi (`lib/auth.ts:39,51`).
+
+Mini App havolalari `TELEGRAM_WEBAPP_URL` dan quriladi va `?quiz_id=…`,
+`?session_id=…`, `?mode=review|analysis` parametrlarini olib yuradi
+(`app/bot/keyboards/inline.py:214`).
+
+### 7.3 Qilinadigan ish
+
+**1. Telegram kirish nuqtasi** ✅ (2026-12-24: `lib/telegram.ts`, `lib/auth.ts`, `TelegramGate.tsx`)
+`window.Telegram.WebApp` aniqlansa: `initData` ni `/api/v1/bot/auth/` ga
+yuborish, javobni `persistAuthSession` bilan saqlash, login sahifasini
+o'tkazib yuborish. Telegram SDK `index.html` ga qo'shiladi.
+
+**2. 30 daqiqalik muammo** ✅ frontend (2026-12-24), backend deploy kutilmoqda
+`/bot/auth/` **`refresh_token` qaytarmaydi**, access token esa **30 daqiqa**
+yashaydi (`ACCESS_TOKEN_EXPIRE_MINUTES`). Brauzerda buni refresh oqimi
+qutqaradi (`lib/auth.ts:122,141`), Telegramda esa qutqaradigan narsa yo'q —
+**45 daqiqalik testning o'rtasida o'quvchi tushib qoladi.**
+
+Ikki yechim bor. Tavsiya etilgani — ikkinchisi:
+- backend `/bot/auth/` dan refresh token ham qaytarsin; yoki
+- frontend 401 da `initData` bilan jimgina qayta auth qilsin. Telegram
+  `initData` ni butun sessiya davomida beradi, backend esa o'zgarmaydi.
+
+> **Tuzatish (2026-12-24).** Ikkinchi yechimning o'zi yetmaydi: backend
+> `initData` ni **1 soatdan keyin rad etadi** (`webapp_auth.py`, `age > 3600`),
+> Telegram esa uni sessiya davomida yangilamaydi. Shuning uchun ikkalasi ham
+> ishlatiladi: asosiy yo'l — refresh token (`quiz_app` da yozilgan, hali commit
+> qilinmagan), zaxira — `initData` bilan jimgina qayta kirish. Backend deploy
+> qilinmaguncha himoya faqat ilova ochilgandan keyingi ~1–1,5 soatga yetadi.
+
+**3. `/login` ga yo'naltirishlar** ✅ (2026-12-24: `routes.tsx` dagi ikkala himoya va `ErrorPage`; qolganlari `/login` orqali o'sha yerda ushlanadi; qobiq ichida sessiya yo'qolsa `getValidAccessToken` o'zi qayta kiradi)
+Telegram rejimida bularning hammasi qayta auth qilishi kerak:
+- `routes.tsx:139` va `:143` — `RequireRoleRoute`
+- `routes.tsx:123` — `PublicOnlyRoute` (Telegramda keraksiz)
+- `layouts/DashboardLayout.tsx:25`
+- `components/Sidebar.tsx:46`
+- `pages/student/profile/StudentProfilePage.tsx:104`
+- `pages/common/ErrorPage.tsx:45`
+
+**4. "Chiqish" tugmasi** ✅ (2026-12-24)
+`StudentProfilePage.tsx:102` — Telegram rejimida yashirilsin. Chiqqan odam
+qaytib kira olmaydi: login oynasi yo'q.
+
+**5. Telegram chrome** ✅ (2026-12-24: `TelegramGate.tsx`, `ThemeContext.tsx`, `lib/telegramBack.ts`, `registon.css` dagi `--r-safe-*`; qurilmada sinalmagan)
+`ready()`, `expand()`, mavzuni Telegramdan olish (o'shanda profildagi
+kunduzgi/tungi tugmasi yashiriladi), `BackButton`, xavfsiz chekkalar.
+
+> **Mavzu (egasining qarori, 2026-12-24).** Telegramda standart mavzu — kunduzgi,
+> Telegramning o'z mavzusiga ergashilmaydi. Almashtirish tugmasi ko'rinadi va
+> tanlov saqlanadi. Brauzerda standart avvalgidek tungi.
+
+**6. Botdagi eski havolalar** ✅ (2026-12-24: frontend qabul qiladi — `lib/botLink.ts`, `BotLinkPage.tsx`; bot o'zgarmadi)
+Bot tugmalari `?quiz_id=…&mode=review|analysis` olib yuradi. Frontendda shu
+parametrlarni tushunadigan kirish nuqtalari bo'lmasa, **botdagi mavjud
+havolalar buziladi**. Yo frontend ularni qabul qilsin, yo
+`app/bot/keyboards/inline.py` yangi manzillarga o'tsin.
+
+> **Xona havolalari (`room_session`).** Rejada yo'q edi, lekin bot ularni ham
+> yuboradi. Ular `/bot/rooms/{id}/finish/` bilan yakunlanadi: oddiy
+> `finish-single-player` butun sessiyani yopadi va birinchi tugatgan o'quvchi
+> testni hammaga yopib qo'yardi. Botdan ochilgan yakka test natijasi avvalgidek
+> chatga ham yuboriladi. Qo'llanma `public/qollanma.html` ga nusxalandi; eski
+> nusxasi 8-ishda o'chadi.
+
+**7. `TELEGRAM_WEBAPP_URL`** ✅ (2026-12-24: serverda ham qo'llandi; haqiqiy telefonda sinalmagan)
+Qiymat `https://myedunova.uz/`. Tartib `quiz_app/docker/prod/DEPLOY.md` 11.9 da:
+avval frontend deploy, keyin nginx sarlavhasi (`X-Frame-Options` Telegram Web'ni
+bloklaydi, o'rniga `frame-ancestors`), oxirida serverdagi `.env` va
+`docker compose up -d`. Eski manzil 8-ishda yo'naltirishga o'tdi.
+
+**8. Eski Mini App** ✅ repoda (2026-12-24)
+Telefonda loginsiz kirish, test va chatga kelgan natija jonli logdan tasdiqlangach
+`app/bot/webapp/`, uning Docker fayllari va `quiz_webapp` servisi olib tashlandi.
+`app.myedunova.uz` yangi ilovaga yo'naltiradi va **o'chirilmaydi**: chatlardagi
+eski tugmalar shu manzilga qaraydi.
+
+### 7.4 Egasidan kutilayotgan qarorlar
+
+- **Profilni tahrirlash.** Bot foydalanuvchisida email, telefon va parol yo'q,
+  `username` esa `tg_<telegram_id>`. Maydonlar ochiladi-yu, bo'sh bo'ladi.
+  Yashiramizmi, yoki Telegram ismi bilan to'ldiramizmi?
+- **Brauzer versiyasi qoladimi?** Agar ha, login/ro'yxat sahifalari saqlanadi
+  va faqat Telegram rejimida yashiriladi. Agar yo'q — ularni butunlay olib
+  tashlash mumkin.
+- **Do'stlar va musobaqa** Telegram kontaktlari bilan bog'lanadimi, yoki
+  ilovaning o'z ro'yxati qoladimi?
+
+### 7.5 Sinalmagan, tekshirish kerak
+
+- PDF yuklash Telegram webview'ida (test yaratish oqimi).
+- WebSocket: bellashuv va kutish xonasi (`wss://api.myedunova.uz`).
+- iOS va Android Telegram klientlarida xavfsiz chekkalar va klaviatura.
+
+### 7.6 O'zgarmaydigan qoidalar
+
+1–5 bo'limlardagi qoidalar kuchida qoladi: **mantiq va so'rovlar o'zgarmaydi**,
+o'qituvchi sahifalariga tegilmaydi (Z3), guruh ekranlari qamrovdan tashqari
+(Z4), gamifikatsiya yashirin (`CLAUDE.md` 1-qaror).

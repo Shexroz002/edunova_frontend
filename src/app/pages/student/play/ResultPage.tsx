@@ -4,6 +4,7 @@ import { ArrowLeft, ClipboardCheck, RefreshCw } from 'lucide-react';
 import { Button, Content, ErrorView, LoadingView } from '../../../components/registon';
 import { formatPercent, formatSeconds } from '../../../lib/format';
 import { subjectName, subjectStyle } from '../../../lib/subject';
+import { useTelegramBack } from '../../../lib/telegramBack';
 import {
   fetchReview, resultFromReview, skippedOf, toReviewCount, topicPercent,
   type FinishResult, type TopicStat,
@@ -44,6 +45,9 @@ export function StudentTestResultPage() {
 
   useEffect(load, [load]);
 
+  const back = () => navigate('/student/results');
+  useTelegramBack(back);
+
   const result = passed ?? loaded;
   const subject = subjectName(result?.subject);
   const SubjectIcon = subjectStyle(result?.subject).icon;
@@ -54,7 +58,7 @@ export function StudentTestResultPage() {
         <button
           type="button"
           aria-label="Orqaga"
-          onClick={() => navigate('/student/results')}
+          onClick={back}
           className="flex items-center justify-center shrink-0"
           style={{
             width: 44, height: 44, borderRadius: 'var(--r-radius-btn)',

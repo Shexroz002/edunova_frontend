@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ArrowLeft, ChevronRight, HelpCircle, Play } from 'lucide-react';
 import { subjectName, subjectStyle } from '../../../lib/subject';
+import { useTelegramBack } from '../../../lib/telegramBack';
 import {
   Button, Card, Content, EmptyState, ErrorView, LoadingView, MarkdownTable, MathText, Modal,
   OptionCard, SectionHeading, parseTable,
@@ -56,13 +57,16 @@ export function QuizDetailPage() {
 
   useEffect(load, [load]);
 
+  const back = () => navigate('/student/tests');
+  useTelegramBack(back);
+
   return (
     <Content width="text" className="py-4 pb-10">
       <div className="flex items-center gap-3" style={{ minHeight: 48, marginBottom: 12 }}>
         <button
           type="button"
           aria-label="Orqaga"
-          onClick={() => navigate('/student/tests')}
+          onClick={back}
           className="flex items-center justify-center shrink-0"
           style={{
             width: 44, height: 44, borderRadius: 'var(--r-radius-btn)',

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useTelegramBack } from '../../lib/telegramBack';
 import { IconButton } from './Button';
 
 /**
@@ -9,8 +10,10 @@ import { IconButton } from './Button';
  * `Modal` pastdan chiqadi, ya'ni mobildagidek his qoldiradi.
  */
 
-/** Escape bosilganda yopadi va fokusni qoplamaga olib kiradi. */
+/** Escape yoki Telegramning "Orqaga" si bosilganda yopadi va fokusni qoplamaga olib kiradi. */
 function useDismiss(open: boolean, onClose: () => void, ref: React.RefObject<HTMLDivElement | null>) {
+  useTelegramBack(onClose, open);
+
   useEffect(() => {
     if (!open) return undefined;
 
@@ -67,9 +70,9 @@ export function Modal({
         aria-label={title}
         tabIndex={-1}
         className="relative w-full sm:max-w-lg outline-none r-modal overflow-hidden"
-        style={{ background: 'var(--r-surface)', maxHeight: '90vh' }}
+        style={{ background: 'var(--r-surface)', maxHeight: '90vh', paddingBottom: 'var(--r-safe-bottom)' }}
       >
-        <div className="flex flex-col" style={{ maxHeight: '90vh' }}>
+        <div className="flex flex-col" style={{ maxHeight: 'calc(90vh - var(--r-safe-bottom))' }}>
           <div className="flex items-center gap-3 shrink-0" style={{ padding: '14px 16px', borderBottom: '1px solid var(--r-border)' }}>
             <h2 className="r-title flex-1 min-w-0 truncate" style={{ fontSize: 18, fontWeight: 700, color: 'var(--r-text)' }}>
               {title}
@@ -115,7 +118,10 @@ export function Drawer({
         aria-label={title}
         tabIndex={-1}
         className="absolute top-0 right-0 bottom-0 flex flex-col outline-none max-w-full"
-        style={{ width, background: 'var(--r-surface)', borderLeft: '1px solid var(--r-border)' }}
+        style={{
+          width, background: 'var(--r-surface)', borderLeft: '1px solid var(--r-border)',
+          padding: 'var(--r-safe-top) var(--r-safe-right) var(--r-safe-bottom) 0',
+        }}
       >
         <div className="flex items-center gap-3 shrink-0" style={{ padding: '14px 16px', borderBottom: '1px solid var(--r-border)' }}>
           <h2 className="r-title flex-1 min-w-0 truncate" style={{ fontSize: 18, fontWeight: 700, color: 'var(--r-text)' }}>
@@ -164,7 +170,7 @@ export function Toast({
       role={kind === 'error' ? 'alert' : 'status'}
       className="fixed left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5"
       style={{
-        bottom: 'calc(env(safe-area-inset-bottom, 0px) + 76px)',
+        bottom: 'calc(env(safe-area-inset-bottom, 0px) + var(--r-safe-bottom) + 76px)',
         maxWidth: 'calc(100vw - 32px)',
         padding: '12px 16px',
         borderRadius: 'var(--r-radius-btn)',

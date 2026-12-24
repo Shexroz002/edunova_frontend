@@ -244,25 +244,40 @@ export function LoginPage() {
           <div className="auth-spacer" style={{ flex: 1 }} />
 
           <div
-            className="auth-foot flex items-center justify-center"
+            className="auth-foot flex flex-col items-center"
             style={{
-              padding: '16px 22px 26px', gap: 6,
+              padding: '16px 22px 26px',
               borderTop: '1px solid var(--r-border)', background: 'var(--r-surface)',
               fontSize: 14, color: 'var(--r-text2)',
             }}
           >
-            Hisobingiz yo‘qmi?
-            <Link
-              to="/register"
-              className="flex items-center justify-center"
-              style={{
-                height: 40, padding: '0 14px', borderRadius: 12,
-                border: '1.5px solid var(--r-primary)', background: 'var(--r-surface)',
-                color: 'var(--r-primary)', fontSize: 14, fontWeight: 800,
-              }}
-            >
-              Ro‘yxatdan o‘ting
-            </Link>
+            <div className="flex items-center justify-center" style={{ gap: 6 }}>
+              Hisobingiz yo‘qmi?
+              <Link
+                to="/register"
+                className="flex items-center justify-center"
+                style={{
+                  height: 40, padding: '0 14px', borderRadius: 12,
+                  border: '1.5px solid var(--r-primary)', background: 'var(--r-surface)',
+                  color: 'var(--r-primary)', fontSize: 14, fontWeight: 800,
+                }}
+              >
+                Ro‘yxatdan o‘ting
+              </Link>
+            </div>
+
+            {/* Google Play talab qiladigan ochiq sahifalar. */}
+            <div className="flex items-center justify-center flex-wrap" style={{
+              gap: 6, marginTop: 10, fontSize: 13, color: 'var(--r-text2)',
+            }}>
+              <Link to="/privacy" style={{ color: 'var(--r-text2)', textDecoration: 'underline' }}>
+                Maxfiylik siyosati
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link to="/delete-account" style={{ color: 'var(--r-text2)', textDecoration: 'underline' }}>
+                Akkauntni o‘chirish
+              </Link>
+            </div>
           </div>
         </form>
         </div>

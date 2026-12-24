@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { Check, ChevronLeft, ChevronRight, CircleHelp, Clock, Grid3x3, Infinity as InfinityIcon } from 'lucide-react';
 import {
   Button, EmptyState, ErrorBanner, ErrorView, LoadingView, Modal, QuestionView,
 } from '../../../components/registon';
+import { playOriginOf } from '../../../lib/botLink';
 import { subjectName } from '../../../lib/subject';
+import { useTelegramBack } from '../../../lib/telegramBack';
 import { difficultyLabel } from '../tests/startTestApi';
 import type { AnswerOption } from './api';
 import { usePlay } from './usePlay';
@@ -32,7 +34,8 @@ export function PlayPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const sessionId = Number(id);
-  const play = usePlay(sessionId);
+  const [params] = useSearchParams();
+  const play = usePlay(sessionId, playOriginOf(params));
 
   const [mapOpen, setMapOpen] = useState(false);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
@@ -82,12 +85,23 @@ export function PlayPage() {
   // Mobilda `PopScope` orqaga qaytishni ushlaydi. Web'da ekvivalenti ikkita:
   // tasdiqsiz chiqmaslik uchun tarixga bitta yozuv qo'yiladi, tab yopilishi
   // esa brauzerning o'z ogohlantirishi bilan ushlanadi.
+  const leaving = useRef(false);
+
   useEffect(() => {
     if (play.loading || play.loadError || play.result) return undefined;
 
-    window.history.pushState({ play: sessionId }, '');
+    // Yozuv bittadan oshmaydi (sahifa yangilansa ham): `leave` aynan ikki
+    // qadam qaytadi. `depth` — testning tarixdagi o'rni (React Router `idx` i).
+    const guard = () => {
+      const state = window.history.state as { play?: number; idx?: number } | null;
+      if (state?.play === sessionId) return;
+      window.history.pushState({ play: sessionId, depth: state?.idx ?? 0 }, '');
+    };
+
+    guard();
     const onPop = () => {
-      window.history.pushState({ play: sessionId }, '');
+      if (leaving.current) return;
+      guard();
       setConfirmLeave(true);
     };
     const onUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); };
@@ -99,6 +113,20 @@ export function PlayPage() {
       window.removeEventListener('beforeunload', onUnload);
     };
   }, [play.loading, play.loadError, play.result, sessionId]);
+
+  /** Testdan oldingi sahifaga; ilova shu testdan ochilgan bo'lsa — bosh sahifaga. */
+  const leave = () => {
+    leaving.current = true;
+    setConfirmLeave(false);
+    const { depth = 0 } = (window.history.state ?? {}) as { depth?: number };
+    if (depth > 0) navigate(-2);
+    else navigate('/student', { replace: true });
+  };
+
+  useTelegramBack(
+    () => setConfirmLeave(true),
+    !play.loading && !play.loadError && !play.result && question !== null,
+  );
 
   if (play.loading) return <LoadingView />;
   if (play.loadError) return <ErrorView message={play.loadError} onRetry={play.reload} />;
@@ -391,7 +419,7 @@ export function PlayPage() {
         total={total}
         submitting={play.submitting}
         onStay={() => setConfirmLeave(false)}
-        onLeave={() => { setConfirmLeave(false); navigate(-1); }}
+        onLeave={leave}
         onFinish={() => { setConfirmLeave(false); void play.submit(); }}
       />
     </div>

@@ -194,7 +194,10 @@ export function StudentLayout() {
     // o'quvchi daraxtiga tarqaladi; o'qituvchi sahifalariga ta'sir qilmaydi.
     <div
       className={`registon flex min-h-screen${theme.isDark ? ' dark' : ''}`}
-      style={{ background: 'var(--r-bg)' }}
+      style={{
+        background: 'var(--r-bg)',
+        padding: 'var(--r-safe-top) var(--r-safe-right) 0 var(--r-safe-left)',
+      }}
     >
 
       {/* ── Sidebar (≥1200) ────────────────────────────── */}
@@ -294,7 +297,7 @@ export function StudentLayout() {
         </header>
 
         {/* ── Kontent ──────────────────────────────────── */}
-        <main className="flex-1 overflow-auto pb-[58px] md:pb-0">
+        <main className="flex-1 overflow-auto pb-[calc(58px+var(--r-safe-bottom))] md:pb-[var(--r-safe-bottom)]">
           <Outlet />
         </main>
       </div>
@@ -302,7 +305,10 @@ export function StudentLayout() {
       {/* ── Pastki panel (<768) ────────────────────────── */}
       <nav
         className="md:hidden fixed bottom-0 left-0 right-0 z-30 flex"
-        style={{ background: 'var(--r-surface)', borderTop: '1px solid var(--r-border)' }}
+        style={{
+          background: 'var(--r-surface)', borderTop: '1px solid var(--r-border)',
+          padding: '0 var(--r-safe-right) var(--r-safe-bottom) var(--r-safe-left)',
+        }}
       >
         {NAV_ITEMS.map((item) => <NavItem key={item.path} item={item} variant="bottom" />)}
       </nav>

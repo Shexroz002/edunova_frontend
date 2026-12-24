@@ -40,6 +40,8 @@ export default defineConfig(({ mode }) => {
   server: {
     host: true,
     port: 5174,
+    // Botni lokal sinash: `quiz_app` dagi tunnel shu serverni Telegramga ochadi.
+    allowedHosts: ['.trycloudflare.com'],
     proxy: {
       '/api':      { target: 'http://127.0.0.1:8000', changeOrigin: true },
       '/media':    { target: 'http://127.0.0.1:8000', changeOrigin: true },

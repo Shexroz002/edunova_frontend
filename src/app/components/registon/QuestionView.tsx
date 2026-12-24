@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ImageOff, Maximize2, X } from 'lucide-react';
+import { useTelegramBack } from '../../lib/telegramBack';
 import { MathText } from './MathText';
 import { OptionCard, type OptionState } from './OptionCard';
 
@@ -223,6 +224,8 @@ function Picture({ url, onZoom }: { url: string; onZoom: () => void }) {
 }
 
 function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
+  useTelegramBack(onClose);
+
   return (
     <div
       role="dialog"
@@ -238,7 +241,7 @@ function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
         onClick={onClose}
         className="absolute flex items-center justify-center"
         style={{
-          right: 16, top: 16, width: 44, height: 44, borderRadius: 'var(--r-radius-btn)',
+          right: 16, top: 'calc(16px + var(--r-safe-top))', width: 44, height: 44, borderRadius: 'var(--r-radius-btn)',
           background: 'rgba(255,255,255,0.14)', color: '#FFFFFF', border: 0,
         }}
       >

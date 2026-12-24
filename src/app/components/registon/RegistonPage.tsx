@@ -13,7 +13,10 @@ export function RegistonPage({ children }: { children: ReactNode }) {
   return (
     <div
       className={`registon flex flex-col${theme.isDark ? ' dark' : ''}`}
-      style={{ minHeight: '100vh', background: 'var(--r-bg)', color: 'var(--r-text)' }}
+      style={{
+        minHeight: '100vh', background: 'var(--r-bg)', color: 'var(--r-text)',
+        padding: 'var(--r-safe-top) var(--r-safe-right) var(--r-safe-bottom) var(--r-safe-left)',
+      }}
     >
       {children}
     </div>

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getValidAccessToken } from '../../../lib/auth';
+import { getStoredAuthSession, getValidAccessToken } from '../../../lib/auth';
+import { markRoomDone, type PlayOrigin } from '../../../lib/botLink';
 import {
-  fetchInfo, fetchQuestions, fetchSavedAnswers, finish, isMultiplayer, reportQuestionOrder,
-  saveAnswer, type FinishResult, type QuestionContent, type SessionInfo,
+  fetchInfo, fetchQuestions, fetchSavedAnswers, finish, finishBotRoom, isMultiplayer, reportQuestionOrder,
+  saveAnswer, sendResultToBot, type FinishResult, type QuestionContent, type SessionInfo,
 } from './api';
 
 /**
@@ -56,7 +57,7 @@ function deadlineFrom(
   return new Date(start.getTime() + minutes * 60_000);
 }
 
-export function usePlay(sessionId: number): PlayState & PlayActions {
+export function usePlay(sessionId: number, origin: PlayOrigin = null): PlayState & PlayActions {
   const [state, setState] = useState<PlayState>({
     loading: true,
     loadError: null,
@@ -161,7 +162,12 @@ export function usePlay(sessionId: number): PlayState & PlayActions {
     setState((s) => ({ ...s, submitting: true, submitError: null }));
 
     try {
-      const result = await finish(sessionId, live.current.answers);
+      const result = origin === 'bot-room'
+        ? await finishBotRoom(sessionId, live.current.answers)
+        : await finish(sessionId, live.current.answers);
+      if (origin === 'bot-room') markRoomDone(sessionId, getStoredAuthSession()?.user?.id);
+      // Natija ilovada baribir ko'rinadi, shuning uchun xatosi kutilmaydi.
+      if (origin === 'bot') sendResultToBot(sessionId).catch(() => undefined);
       live.current.result = true;
       localStorage.removeItem(storageKey(sessionId));
       setState((s) => ({ ...s, submitting: false, result }));
@@ -176,7 +182,7 @@ export function usePlay(sessionId: number): PlayState & PlayActions {
     } finally {
       live.current.submitting = false;
     }
-  }, [sessionId]);
+  }, [sessionId, origin]);
 
   // ── Taymer ─────────────────────────────────────────────────────────────────
   useEffect(() => {
