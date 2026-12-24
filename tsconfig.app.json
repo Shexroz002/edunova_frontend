@@ -12,8 +12,5 @@
     "noEmit": true,
     "jsx": "react-jsx"
   },
-  "include": ["src"],
-  // Bu papkadagi .tsx fayllar aslida kod emas — dizayn brifi matnlari.
-  // Ular hech qayerdan import qilinmaydi, lekin tekshiruvni buzadi.
-  "exclude": ["src/imports/pasted_text"]
+  "include": ["src"]
 }

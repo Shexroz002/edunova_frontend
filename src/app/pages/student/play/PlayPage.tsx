@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Check, ChevronLeft, ChevronRight, Clock, Grid3x3, Infinity as InfinityIcon } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CircleHelp, Clock, Grid3x3, Infinity as InfinityIcon } from 'lucide-react';
 import {
-  Button, ErrorBanner, ErrorView, LoadingView, MathText, Modal, OptionCard,
+  Button, EmptyState, ErrorBanner, ErrorView, LoadingView, Modal, QuestionView,
 } from '../../../components/registon';
+import { subjectName } from '../../../lib/subject';
 import { difficultyLabel } from '../tests/startTestApi';
+import type { AnswerOption } from './api';
 import { usePlay } from './usePlay';
 import { MapLegend, QuestionMapGrid } from './QuestionMap';
 
@@ -16,7 +18,7 @@ import { MapLegend, QuestionMapGrid } from './QuestionMap';
  */
 
 const LEGEND = [
-  { color: 'var(--r-primary-fill)', label: 'Javob berilgan' },
+  { color: 'var(--r-primary)', label: 'Javob berilgan' },
   { color: 'var(--r-border)', label: 'Javobsiz' },
 ];
 
@@ -101,26 +103,43 @@ export function PlayPage() {
   if (play.loading) return <LoadingView />;
   if (play.loadError) return <ErrorView message={play.loadError} onRetry={play.reload} />;
   if (!question) {
+    // Mobilda bu `RegistonEmpty`: xato emas, shuning uchun "Qayta urinish" ham yo'q.
     return (
-      <ErrorView
+      <EmptyState
+        icon={<CircleHelp className="w-8 h-8" strokeWidth={1.8} />}
         title="Bu testda savollar yo'q"
         message="Testga savol qo'shilgach, uni shu yerda ishlaysiz."
-        onRetry={play.reload}
       />
     );
   }
 
   const progress = total === 0 ? 0 : Math.round((answeredCount / total) * 100);
 
+  /*
+    Vaqt yorlig'i. Bo'sh joy qoldirilmaydi: o'quvchi taymer yo'qolib qolgan deb
+    o'ylamasligi uchun vaqt hisoblanmayotgani ham aytib turiladi.
+
+    Tor ekranda (mobilda 400 dp dan tor qator) yorliqlar bittadan bo'lak
+    beradi — taymer belgisini, "Vaqtsiz" esa so'zini — shunda "Savol 12 / 30"
+    o'z raqamini saqlaydi. Buni `.play-timer-icon` va `.play-untimed-label`
+    qiladi (`registon.css`).
+  */
+  const chipStyle = (fg: string, bg: string) => ({
+    height: 44, minWidth: 44, padding: '0 12px', borderRadius: 14,
+    background: bg, color: fg, fontSize: 15, fontWeight: 600,
+  });
+
   const timerChip = (() => {
     if (!hasTimer) {
       return (
-        <span className="flex items-center gap-1.5 shrink-0" style={{
-          height: 44, padding: '0 12px', borderRadius: 'var(--r-radius-btn)',
-          background: 'var(--r-tint)', color: 'var(--r-primary)', fontSize: 13, fontWeight: 700,
-        }}>
-          <InfinityIcon className="w-4 h-4" />
-          Vaqtsiz
+        <span
+          className="flex items-center justify-center gap-1.5 shrink-0"
+          aria-label="Vaqtsiz"
+          title="Vaqt hisoblanmaydi"
+          style={chipStyle('var(--r-primary)', 'var(--r-tint)')}
+        >
+          <InfinityIcon className="shrink-0" style={{ width: 20, height: 20 }} />
+          <span className="play-untimed-label">Vaqtsiz</span>
         </span>
       );
     }
@@ -134,10 +153,11 @@ export function PlayPage() {
     return (
       <span
         role="timer"
-        className="flex items-center gap-1.5 shrink-0 tabular-nums"
-        style={{ height: 44, padding: '0 12px', borderRadius: 'var(--r-radius-btn)', background: bg, color: fg, fontSize: 14, fontWeight: 700 }}
+        aria-label={`Qolgan vaqt ${formatClock(seconds)}`}
+        className="flex items-center justify-center gap-1.5 shrink-0 tabular-nums"
+        style={chipStyle(fg, bg)}
       >
-        <Clock className="w-4 h-4" />
+        <Clock className="play-timer-icon shrink-0" style={{ width: 20, height: 20 }} />
         {formatClock(seconds)}
       </span>
     );
@@ -156,9 +176,10 @@ export function PlayPage() {
     <div className="flex flex-col" style={{ minHeight: '100%' }}>
       {/* ── Holat paneli ─────────────────────────── */}
       <div
-        className="flex items-center gap-2 shrink-0"
-        style={{ padding: '12px 16px', borderBottom: '1px solid var(--r-border)', background: 'var(--r-surface)' }}
+        className="flex flex-col shrink-0"
+        style={{ padding: '10px 16px 12px', borderBottom: '1px solid var(--r-border)', background: 'var(--r-surface)' }}
       >
+      <div className="flex items-center gap-2">
         <button
           type="button"
           aria-label="Chiqish"
@@ -173,11 +194,13 @@ export function PlayPage() {
         </button>
 
         <div className="flex-1 min-w-0">
-          <p className="r-title" style={{ fontSize: 20, fontWeight: 700, color: 'var(--r-text)' }}>
+          <p className="r-title play-count tabular-nums truncate" style={{ fontWeight: 700, color: 'var(--r-text)' }}>
             Savol <span style={{ color: 'var(--r-primary)' }}>{play.index + 1}</span>
             <span style={{ color: 'var(--r-text2)' }}> / {total}</span>
           </p>
-          <p style={{ fontSize: 13, color: 'var(--r-text2)' }}>{answeredCount} ta javob berildi</p>
+          <p className="tabular-nums truncate" style={{ fontSize: 13, color: 'var(--r-text2)' }}>
+            {answeredCount} ta javob berildi
+          </p>
         </div>
 
         {timerChip}
@@ -209,6 +232,17 @@ export function PlayPage() {
         </button>
       </div>
 
+        {/* Jarayon chizig'i — mobilda ham holat panelining bir qismi. */}
+        <div className="flex items-center" style={{ gap: 12, marginTop: 12 }}>
+          <span className="flex-1" style={{ height: 8, borderRadius: 4, background: 'var(--r-tint)', overflow: 'hidden' }}>
+            <span className="block" style={{ width: `${progress}%`, height: 8, background: 'var(--r-primary)' }} />
+          </span>
+          <span className="tabular-nums shrink-0" style={{ fontSize: 14, fontWeight: 600, color: 'var(--r-primary)' }}>
+            {progress}%
+          </span>
+        </div>
+      </div>
+
       <div className="flex-1 flex min-h-0">
         {/* ── Savol ──────────────────────────────── */}
         <div className="flex-1 flex flex-col min-w-0">
@@ -220,45 +254,24 @@ export function PlayPage() {
 
           <div className="flex-1 overflow-auto" style={{ padding: 16 }}>
             <div className="mx-auto w-full flex flex-col" style={{ maxWidth: 720, gap: 14 }}>
-              <div className="flex flex-wrap gap-1.5">
-                {question.subject?.trim() && (
-                  <Chip tone="primary">{question.subject}</Chip>
-                )}
-                {question.difficulty !== 'unknown' && (
-                  <Chip tone="warn">{difficultyLabel(question.difficulty)}</Chip>
-                )}
-                {question.topic?.trim() && <Chip tone="muted">{question.topic}</Chip>}
-              </div>
-
-              <MathText text={question.text} style={{ fontSize: 17, lineHeight: 1.6, fontWeight: 500, color: 'var(--r-text)' }} />
-
-              {question.tableMarkdown && (
-                <pre className="overflow-x-auto" style={{
-                  margin: 0, padding: '12px 14px', borderRadius: 'var(--r-radius-card)',
-                  background: 'var(--r-bg)', color: 'var(--r-text2)',
-                  fontFamily: 'ui-monospace, monospace', fontSize: 12.5, lineHeight: 1.7,
-                }}>
-                  {question.tableMarkdown}
-                </pre>
-              )}
-
-              {question.imageUrls.map((url) => (
-                <img key={url} src={url} alt="" className="w-full object-contain"
-                  style={{ borderRadius: 'var(--r-radius-card)', border: '1px solid var(--r-border)', maxHeight: 340 }} />
-              ))}
-
-              <div role="radiogroup" aria-label="Javob variantlari" className="flex flex-col gap-2.5">
-                {question.options.map((option, optionIndex) => (
-                  <OptionCard
-                    key={`${option.label}-${optionIndex}`}
-                    label={option.label}
-                    state={play.answers.get(question.id) === option.label ? 'selected' : 'idle'}
-                    onClick={() => play.select(option.label)}
-                  >
-                    <MathText text={option.text} />
-                  </OptionCard>
-                ))}
-              </div>
+              {/*
+                Mobil ham, web'ning boshqa uchta ekrani ham shu komponentni
+                chizadi. Bu sahifa ilgari o'zi qo'lda chizardi va shu sababli
+                savol oq kartasiz qolib, jadval xom markdown ko'rinishida
+                chiqar, faqat rasmdan iborat variantlar esa havola matni bo'lib
+                ko'rinardi.
+              */}
+              <QuestionView<AnswerOption>
+                key={question.id}
+                subject={subjectName(question.subject)}
+                difficulty={question.difficulty === 'unknown' ? null : difficultyLabel(question.difficulty)}
+                text={question.text}
+                tableMarkdown={question.tableMarkdown}
+                imageUrls={question.imageUrls}
+                options={question.options}
+                stateOf={(option) => (play.answers.get(question.id) === option.label ? 'selected' : 'idle')}
+                onOptionTap={(option) => play.select(option.label)}
+              />
 
               {play.submitError && <ErrorBanner>{play.submitError}</ErrorBanner>}
             </div>
@@ -276,40 +289,31 @@ export function PlayPage() {
               disabled={play.index === 0}
               className="flex items-center justify-center gap-1.5 disabled:opacity-40"
               style={{
-                flex: 1, height: 54, borderRadius: 16, background: 'var(--r-surface)',
-                border: '1.5px solid var(--r-outline)', color: 'var(--r-text)', fontSize: 16, fontWeight: 600,
+                flex: 1, minWidth: 0, height: 52, borderRadius: 12, background: 'var(--r-surface)',
+                border: '1.5px solid var(--r-outline)', color: 'var(--r-primary)', fontSize: 16, fontWeight: 600,
               }}
             >
-              <ChevronLeft className="w-5 h-5" strokeWidth={2.2} />
-              Oldingi
+              <ChevronLeft className="shrink-0" style={{ width: 22, height: 22 }} strokeWidth={2.2} />
+              <span className="truncate">Oldingi</span>
             </button>
             {isLast ? (
-              <button
-                type="button"
-                onClick={() => setConfirmSubmit(true)}
-                className="flex items-center justify-center gap-1.5"
-                style={{
-                  flex: 1.4, height: 54, borderRadius: 16, border: 0,
-                  background: 'var(--r-accent)', color: 'var(--r-on-accent)', fontSize: 16, fontWeight: 700,
-                }}
-              >
-                <Check className="w-5 h-5" strokeWidth={2.6} />
+              <Button block icon={<Check className="w-5 h-5" strokeWidth={2.6} />}
+                loading={play.submitting} onClick={() => setConfirmSubmit(true)}>
                 Yakunlash
-              </button>
+              </Button>
             ) : (
               <button
                 type="button"
                 onClick={play.next}
                 className="flex items-center justify-center gap-1.5"
                 style={{
-                  flex: 1.4, height: 54, borderRadius: 16, border: 0,
-                  background: play.answers.has(question.id) ? 'var(--r-accent)' : 'var(--r-primary-fill)',
-                  color: play.answers.has(question.id) ? 'var(--r-on-accent)' : '#FFFFFF',
-                  fontSize: 16, fontWeight: 700,
+                  flex: 1, minWidth: 0, height: 52, borderRadius: 12, border: 0,
+                  background: 'var(--r-primary-fill)', color: '#FFFFFF',
+                  fontSize: 16, fontWeight: 600,
                 }}
               >
-                Keyingi
-                <ChevronRight className="w-5 h-5" strokeWidth={2.2} />
+                <span className="truncate">Keyingi</span>
+                <ChevronRight className="shrink-0" style={{ width: 22, height: 22 }} strokeWidth={2.2} />
               </button>
             )}
             </div>
@@ -383,22 +387,6 @@ export function PlayPage() {
         onFinish={() => { setConfirmLeave(false); void play.submit(); }}
       />
     </div>
-  );
-}
-
-function Chip({ children, tone }: { children: React.ReactNode; tone: 'primary' | 'warn' | 'muted' }) {
-  const look = {
-    primary: { bg: 'var(--r-tint)', fg: 'var(--r-primary)' },
-    warn: { bg: 'var(--r-acc-tint)', fg: 'var(--r-warn)' },
-    muted: { bg: 'var(--r-bg)', fg: 'var(--r-text2)' },
-  }[tone];
-  return (
-    <span style={{
-      padding: '5px 10px', borderRadius: 'var(--r-radius-pill)',
-      background: look.bg, color: look.fg, fontSize: 12, fontWeight: 600,
-    }}>
-      {children}
-    </span>
   );
 }
 
