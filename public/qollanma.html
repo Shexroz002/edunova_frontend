@@ -70,6 +70,11 @@
     --warn-soft: #33270f;
   }
 
+  :root {
+    --safe-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+    --safe-bottom: calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px));
+  }
+
   body {
     margin: 0;
     background: var(--ground);
@@ -84,7 +89,17 @@
     max-width: 740px;
     margin: 0 auto;
     padding-inline: 20px;
-    padding-block: 40px 64px;
+    padding-block: calc(40px + var(--safe-top)) calc(64px + var(--safe-bottom));
+  }
+
+  /* Soat va Telegram tugmalari ostidan matn o'tmasin. Brauzerda balandligi 0. */
+  .page::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: var(--safe-top);
+    background: var(--ground);
+    z-index: 10;
   }
 
   h1, h2, h3 {
@@ -805,6 +820,13 @@
   if (tg) {
     tg.ready();
     tg.expand();
+    // Ilovadagi kabi (`lib/telegram.ts`): butun ekran faqat telefonda.
+    if (['android', 'android_x', 'ios'].indexOf(tg.platform) !== -1 && tg.isVersionAtLeast('8.0')) {
+      tg.setHeaderColor('#edf0f5');
+      tg.setBackgroundColor('#edf0f5');
+      tg.setBottomBarColor('#edf0f5');
+      tg.requestFullscreen();
+    }
   }
 </script>
 </body>

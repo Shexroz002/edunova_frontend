@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, ReactNode } from 'react';
 import { getStoredUserRole, type AppUserRole } from '../lib/auth';
-import { isTelegram } from '../lib/telegram';
+import { isTelegramWindow } from '../lib/telegram';
 
 export interface StatPalette {
   iconBg: string;
@@ -147,7 +147,7 @@ function getDefaultIsDark(role: AppUserRole) {
   }
 
   // Botda standart — kunduzgi, Telegramning o'z mavzusidan qat'i nazar.
-  return !isTelegram();
+  return !isTelegramWindow();
 }
 
 /**

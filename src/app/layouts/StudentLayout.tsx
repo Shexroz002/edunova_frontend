@@ -10,6 +10,7 @@ import {
   User,
   Users,
 } from 'lucide-react';
+import { TelegramBars } from '../components/registon/TelegramBars';
 import { useTheme } from '../components/ThemeContext';
 import { toDisplayProfile, useCurrentUser } from '../lib/currentUser';
 import { avatarHue } from '../lib/registon';
@@ -199,6 +200,7 @@ export function StudentLayout() {
         padding: 'var(--r-safe-top) var(--r-safe-right) 0 var(--r-safe-left)',
       }}
     >
+      <TelegramBars surface />
 
       {/* ── Sidebar (≥1200) ────────────────────────────── */}
       <aside

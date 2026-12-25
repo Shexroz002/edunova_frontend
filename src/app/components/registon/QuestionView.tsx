@@ -233,7 +233,10 @@ function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
       aria-label="Rasm"
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center"
-      style={{ background: 'rgba(0,0,0,0.82)', padding: 16 }}
+      style={{
+        background: 'rgba(0,0,0,0.82)',
+        padding: 'calc(16px + var(--r-safe-top)) 16px calc(16px + var(--r-safe-bottom))',
+      }}
     >
       <button
         type="button"

@@ -46,6 +46,9 @@ function Scrim({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** To'liq ekranli Telegramda oyna soat va Telegram tugmalari ostiga chiqmaydi. */
+const SHEET_HEIGHT = 'min(90vh, 100vh - var(--r-safe-top) - 8px)';
+
 export function Modal({
   open, title, onClose, children, footer,
 }: {
@@ -70,9 +73,9 @@ export function Modal({
         aria-label={title}
         tabIndex={-1}
         className="relative w-full sm:max-w-lg outline-none r-modal overflow-hidden"
-        style={{ background: 'var(--r-surface)', maxHeight: '90vh', paddingBottom: 'var(--r-safe-bottom)' }}
+        style={{ background: 'var(--r-surface)', maxHeight: SHEET_HEIGHT, paddingBottom: 'var(--r-safe-bottom)' }}
       >
-        <div className="flex flex-col" style={{ maxHeight: 'calc(90vh - var(--r-safe-bottom))' }}>
+        <div className="flex flex-col" style={{ maxHeight: `calc(${SHEET_HEIGHT} - var(--r-safe-bottom))` }}>
           <div className="flex items-center gap-3 shrink-0" style={{ padding: '14px 16px', borderBottom: '1px solid var(--r-border)' }}>
             <h2 className="r-title flex-1 min-w-0 truncate" style={{ fontSize: 18, fontWeight: 700, color: 'var(--r-text)' }}>
               {title}

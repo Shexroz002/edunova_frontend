@@ -93,7 +93,7 @@ function ThemedStudentLayout() {
 function ThemedPlayPage() {
   return (
       <ThemeProvider defaultRole="schoolboy">
-        <RegistonPage>
+        <RegistonPage surface>
           <PlayPage />
         </RegistonPage>
       </ThemeProvider>

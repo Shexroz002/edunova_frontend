@@ -201,7 +201,7 @@ export function PlayPage() {
   );
 
   return (
-    <div className="flex flex-col" style={{ minHeight: '100%' }}>
+    <div className="flex-1 flex flex-col">
       {/* ── Holat paneli ─────────────────────────── */}
       <div
         className="flex flex-col shrink-0"
@@ -314,7 +314,8 @@ export function PlayPage() {
 
           {/* ── Pastki boshqaruv ──────────────────── */}
           <div className="shrink-0" style={{
-            padding: '14px 16px', borderTop: '1px solid var(--r-border)', background: 'var(--r-surface)',
+            padding: '14px 16px calc(14px + var(--r-safe-bottom))', marginBottom: 'calc(-1 * var(--r-safe-bottom))',
+            borderTop: '1px solid var(--r-border)', background: 'var(--r-surface)',
           }}>
             {/* Savol ustuni bilan bir xil kenglikda turadi. */}
             <div className="mx-auto w-full flex gap-2.5" style={{ maxWidth: 720 }}>

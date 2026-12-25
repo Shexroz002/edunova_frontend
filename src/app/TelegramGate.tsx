@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ErrorView, LoadingView, RegistonPage } from './components/registon';
 import { ThemeProvider } from './components/ThemeContext';
 import { startTelegramSession } from './lib/auth';
-import { getTelegramApp, isTelegram } from './lib/telegram';
+import { getTelegramApp, isTelegram, openTelegramFullscreen } from './lib/telegram';
 
 /**
  * Telegram rejimida login sahifasining o'rnini bosadi: o'zi kiradi, rad
@@ -51,11 +51,10 @@ export function TelegramGate({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(() => !isTelegram());
 
   // Birinchi chizilishdan keyin: Telegram o'z yuklanish ekranini olib
-  // tashlaydi va oynani to'liq balandlikka ochadi.
+  // tashlaydi va oynani butun ekranga ochadi.
   useEffect(() => {
-    const app = getTelegramApp();
-    app?.ready();
-    app?.expand();
+    getTelegramApp()?.ready();
+    openTelegramFullscreen();
   }, []);
 
   return ready ? <>{children}</> : <TelegramSignIn onReady={() => setReady(true)} />;
